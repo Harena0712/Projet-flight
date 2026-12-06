@@ -124,4 +124,14 @@ class AuthentificationController
         $_SESSION['auth_error'] = $message;
         $this->app->redirect('/connexion');
     }
+
+    public function logout(): void{
+
+        $this->startSession();
+
+        unset($_SESSION['auth_user'], $_SESSION['csrf_token']);
+        session_destroy();
+
+        $this->app->redirect('/connexion');
+    }
 }
