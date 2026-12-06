@@ -7,6 +7,8 @@ let requeteEnCours = null;
 
 let categorieActuelle = '';
 
+let etatStockActuel = '';
+
 console.log("MAIN.JS EST CHARGÉ");
 
 // Initialisation
@@ -18,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const suivant = document.getElementById('stock-next');
     const recherche = document.getElementById('stock-search');
     const categorie = document.getElementById('stock-category');
+    const etatStock = document.getElementById('stock-etat');
 
     if (precedent) {
         precedent.addEventListener('click', pagePrecedente);
@@ -57,6 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             categorieActuelle = categorie.value;
 
+            chargerProduits(1);
+        });
+    }
+
+    
+    //filtre par etat
+    if (etatStock) {
+        etatStock.addEventListener('change', () => {
+            etatStockActuel = etatStock.value;
             chargerProduits(1);
         });
     }
@@ -158,14 +170,11 @@ async function chargerProduits(page = 1) {
             page: page,
             limit: produitsParPage,
             recherche: rechercheActuelle,
-            categorie_id: categorieActuelle
+            categorie_id: categorieActuelle,
+            etat_stock: etatStockActuel
         });
 
-        //appel api
-        const response = await fetch(
-            `/api/produits?${params.toString()}`,
-            { signal }
-        );
+        const response = await fetch(`/api/produits?${params.toString()}`);
 
         console.log("STATUT HTTP :", response.status);
 

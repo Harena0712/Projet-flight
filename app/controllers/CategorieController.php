@@ -90,19 +90,31 @@ class CategorieController{
                 }
             }
 
+            $etatStock = trim((string)($_GET['etat_stock'] ?? ''));
+
+            $etatsAutorises = ['', 'rupture', 'faible', 'disponible'];
+
+            if (!in_array($etatStock, $etatsAutorises, true)) {
+                $this->app->json([
+                    'error' => 'État de stock invalide.'
+                ], 400);
+                return;
+            }
+
             $offset = ($page - 1) * $limit;
 
-            // Recherche globale + filtre catégorie
             $produits = $this->produit->getPagination(
                 $limit,
                 $offset,
                 $recherche,
-                $categorieId
+                $categorieId,
+                $etatStock
             );
 
             $total = $this->produit->count(
                 $recherche,
-                $categorieId
+                $categorieId,
+                $etatStock
             );
 
             $this->app->json([

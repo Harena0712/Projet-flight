@@ -83,18 +83,14 @@ class Produit
    
     //Recherche globale + pagination
   
-    public function getPagination(int $limit,int $offset,string $recherche = '',?int $categorieId = null): array {
-
-        $sql = 'SELECT * FROM produits';
+    public function getPagination(int $limit,int $offset,string $recherche = '', ?int $categorieId = null,string $etatStock = ''): array {
         $conditions = [];
         $params = [];
 
         // Recherche
         if ($recherche !== '') {
-
             if (is_numeric($recherche)) {
-
-                $conditions[] = '(
+                $conditions[] = "(
                     id = :search_id
                     OR categorie_id = :search_categorie
                     OR prix = :search_prix
@@ -102,39 +98,46 @@ class Produit
                     OR seuil_minimum = :search_seuil
                     OR nom LIKE :search_nom
                     OR description LIKE :search_description
-                )';
-
-                $mot = '%' . $recherche . '%';
+                )";
 
                 $params[':search_id'] = $recherche;
                 $params[':search_categorie'] = $recherche;
                 $params[':search_prix'] = $recherche;
                 $params[':search_quantite'] = $recherche;
                 $params[':search_seuil'] = $recherche;
-                $params[':search_nom'] = $mot;
-                $params[':search_description'] = $mot;
-
+                $params[':search_nom'] = '%' . $recherche . '%';
+                $params[':search_description'] = '%' . $recherche . '%';
             } else {
+                $conditions[] = '(nom LIKE :search_nom OR description LIKE :search_description)';
 
-                $conditions[] = '(
-                    nom LIKE :search_nom
-                    OR description LIKE :search_description
-                )';
-
-                $mot = '%' . $recherche . '%';
-
-                $params[':search_nom'] = $mot;
-                $params[':search_description'] = $mot;
+                $params[':search_nom'] = '%' . $recherche . '%';
+                $params[':search_description'] = '%' . $recherche . '%';
             }
         }
 
-        // Filtre catégorie
+        // Filtre par catégorie
         if ($categorieId !== null) {
             $conditions[] = 'categorie_id = :categorie_id';
             $params[':categorie_id'] = $categorieId;
         }
 
-        // Construire la requête
+        // Filtre par état du stock
+        switch ($etatStock) {
+            case 'rupture':
+                $conditions[] = 'quantite = 0';
+                break;
+
+            case 'faible':
+                $conditions[] = 'quantite > 0 AND quantite <= seuil_minimum';
+                break;
+
+            case 'disponible':
+                $conditions[] = 'quantite > seuil_minimum';
+                break;
+        }
+
+        $sql = 'SELECT * FROM produits';
+
         if (!empty($conditions)) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
@@ -144,7 +147,7 @@ class Produit
         $stmt = $this->db->prepare($sql);
 
         foreach ($params as $key => $value) {
-            $type = $key === ':categorie_id'
+            $type = ($key === ':categorie_id')
                 ? PDO::PARAM_INT
                 : PDO::PARAM_STR;
 
@@ -159,22 +162,15 @@ class Produit
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-
     
-    //Compter les résultats après recherche et filtre
-   
-    public function count(string $recherche = '', ?int $categorieId = null): int {
-
-        $sql = 'SELECT COUNT(*) FROM produits';
+    public function count(string $recherche = '',?int $categorieId = null,string $etatStock = ''): int {
         $conditions = [];
         $params = [];
 
         // Recherche
         if ($recherche !== '') {
-
             if (is_numeric($recherche)) {
-
-                $conditions[] = '(
+                $conditions[] = "(
                     id = :search_id
                     OR categorie_id = :search_categorie
                     OR prix = :search_prix
@@ -182,37 +178,45 @@ class Produit
                     OR seuil_minimum = :search_seuil
                     OR nom LIKE :search_nom
                     OR description LIKE :search_description
-                )';
-
-                $mot = '%' . $recherche . '%';
+                )";
 
                 $params[':search_id'] = $recherche;
                 $params[':search_categorie'] = $recherche;
                 $params[':search_prix'] = $recherche;
                 $params[':search_quantite'] = $recherche;
                 $params[':search_seuil'] = $recherche;
-                $params[':search_nom'] = $mot;
-                $params[':search_description'] = $mot;
-
+                $params[':search_nom'] = '%' . $recherche . '%';
+                $params[':search_description'] = '%' . $recherche . '%';
             } else {
+                $conditions[] = '(nom LIKE :search_nom OR description LIKE :search_description)';
 
-                $conditions[] = '(
-                    nom LIKE :search_nom
-                    OR description LIKE :search_description
-                )';
-
-                $mot = '%' . $recherche . '%';
-
-                $params[':search_nom'] = $mot;
-                $params[':search_description'] = $mot;
+                $params[':search_nom'] = '%' . $recherche . '%';
+                $params[':search_description'] = '%' . $recherche . '%';
             }
         }
 
-        // Filtre catégorie
+        // Filtre par catégorie
         if ($categorieId !== null) {
             $conditions[] = 'categorie_id = :categorie_id';
             $params[':categorie_id'] = $categorieId;
         }
+
+        // Filtre par état du stock
+        switch ($etatStock) {
+            case 'rupture':
+                $conditions[] = 'quantite = 0';
+                break;
+
+            case 'faible':
+                $conditions[] = 'quantite > 0 AND quantite <= seuil_minimum';
+                break;
+
+            case 'disponible':
+                $conditions[] = 'quantite > seuil_minimum';
+                break;
+        }
+
+        $sql = 'SELECT COUNT(*) FROM produits';
 
         if (!empty($conditions)) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
@@ -221,7 +225,7 @@ class Produit
         $stmt = $this->db->prepare($sql);
 
         foreach ($params as $key => $value) {
-            $type = $key === ':categorie_id'
+            $type = ($key === ':categorie_id')
                 ? PDO::PARAM_INT
                 : PDO::PARAM_STR;
 

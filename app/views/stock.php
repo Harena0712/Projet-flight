@@ -86,17 +86,18 @@
                                 id="stock-search" placeholder="Produit, prix , seuil ..."></div>
                         <div class="field"><label for="stock-category">Catégorie</label><select id="stock-category">
                                 <option>Toutes les catégories</option>
-                                <option>Tools</option>
-                                <option>Safety</option>
-                                <option>Storage</option>
-                                <option>Consumables</option>
+
                             </select></div>
-                        <div class="field"><label for="stock-status">État des stocks</label><select id="stock-status">
-                                <option>Tous les stocks</option>
-                                <option>Low stock</option>
-                                <option>Out of stock</option>
-                                <option>Healthy stock</option>
-                            </select></div>
+                        <div class="field">
+                            <label for="stock-etat">État des stocks</label>
+
+                            <select id="stock-etat">
+                                <option value="">Tous les états</option>
+                                <option value="disponible">En stock</option>
+                                <option value="faible">Stock faible</option>
+                                <option value="rupture">Rupture de stock</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Products and on-hand inventory">
                         <table>
