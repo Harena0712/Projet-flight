@@ -1,6 +1,10 @@
 let pageActuelle = 1;
 const produitsParPage = 5;
 
+let delaiRecherche = null;
+let rechercheActuelle = '';
+let requeteEnCours = null;
+
 console.log("MAIN.JS EST CHARGÉ");
 
 // Initialisation
@@ -10,36 +14,80 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const precedent = document.getElementById('stock-prev');
     const suivant = document.getElementById('stock-next');
+    const recherche = document.getElementById('stock-search');
 
-    if (precedent) {
+    if (precedent) 
+    {
         precedent.addEventListener('click', pagePrecedente);
     }
 
-    if (suivant) {
+    if (suivant) 
+    {
         suivant.addEventListener('click', pageSuivante);
     }
 
-    chargerProduits(pageActuelle);
+    // RECHERCHE AVEC DÉLAI DE 400 MS
+    if (recherche) {
+
+        recherche.addEventListener('input', () => {
+
+            // Annuler le délai précédent
+            clearTimeout(delaiRecherche);
+
+            // Attendre 400 ms après la dernière frappe
+            delaiRecherche = setTimeout(() => {
+
+                rechercheActuelle = recherche.value.trim();
+
+                // Repartir de la première page des résultats
+                chargerProduits(1);
+
+            }, 400);
+
+        });
+    }
+
+    // Chargement initial
+    chargerProduits(1);
 });
 
 
-
-
+// CHARGEMENT DES PRODUITS
 async function chargerProduits(page = 1) {
 
     const tbody = document.getElementById('stock-rows');
 
-    if (!tbody) {
+    if (!tbody) 
+    {
         console.error("Élément stock-rows introuvable");
         return;
     }
+
+    // Annuler la requête précédente
+    if (requeteEnCours) 
+    {
+        requeteEnCours.abort();
+    }
+
+    requeteEnCours = new AbortController();
+
+    const signal = requeteEnCours.signal;
 
     tbody.replaceChildren();
 
     try {
 
+        // Préparer les paramètres
+        const params = new URLSearchParams({
+            page: page,
+            limit: produitsParPage,
+            recherche: rechercheActuelle
+        });
+
+        // Appel API
         const response = await fetch(
-            `/api/produits?page=${page}&limit=${produitsParPage}`
+            `/api/produits?${params.toString()}`,
+            { signal }
         );
 
         console.log("STATUT HTTP :", response.status);
@@ -65,6 +113,11 @@ async function chargerProduits(page = 1) {
 
     } catch (error) {
 
+        if (error.name === 'AbortError') 
+        {
+            return;
+        }
+
         console.error("Erreur de chargement :", error);
 
         tbody.replaceChildren();
@@ -78,11 +131,11 @@ async function chargerProduits(page = 1) {
 
         tr.appendChild(td);
         tbody.appendChild(tr);
-
     }
 }
 
 
+// AFFICHAGE DES PRODUITS
 function afficherProduits(produits) {
 
     const tbody = document.getElementById('stock-rows');
@@ -96,7 +149,10 @@ function afficherProduits(produits) {
 
         td.colSpan = 6;
         td.className = 'empty';
-        td.textContent = 'Aucun produit trouvé dans votre inventaire.';
+
+        td.textContent = rechercheActuelle
+            ? 'Aucun produit correspondant à votre recherche.'
+            : 'Aucun produit trouvé dans votre inventaire.';
 
         tr.appendChild(td);
         tbody.appendChild(tr);
@@ -122,6 +178,7 @@ function afficherProduits(produits) {
 
         // 2. DESCRIPTION
         const tdDescription = document.createElement('td');
+
         tdDescription.textContent =
             produit.description || 'Aucune description';
 
@@ -156,6 +213,7 @@ function afficherProduits(produits) {
 
         // 4. SEUIL MINIMUM
         const tdSeuil = document.createElement('td');
+
         tdSeuil.textContent = seuil;
 
 
@@ -201,9 +259,7 @@ function afficherProduits(produits) {
         supprimer.addEventListener('click', () => {
 
             if (confirm(`Voulez-vous supprimer "${produit.nom}" ?`)) {
-
                 supprimerProduit(produit.id);
-
             }
 
         });
@@ -230,61 +286,64 @@ function afficherProduits(produits) {
 }
 
 
-
+// AFFICHAGE PAGINATION
 function afficherPagination(pagination) {
 
     const info = document.getElementById('stock-count');
     const precedent = document.getElementById('stock-prev');
     const suivant = document.getElementById('stock-next');
 
-    if (info) {
+    if (info) 
+    {
 
         info.textContent =
             `Page ${pagination.page} / ${pagination.totalPages} — ${pagination.total} produits`;
 
     }
 
-    if (precedent) {
+    if (precedent) 
+    {
 
         precedent.disabled = pagination.page <= 1;
 
     }
 
-    if (suivant) {
+    if (suivant) 
+    {
 
         suivant.disabled =
-            pagination.page >= pagination.totalPages;
+            pagination.page >= pagination.totalPages ||
+            pagination.totalPages === 0;
 
     }
 
 }
 
 
+// PAGE PRÉCÉDENTE
+function pagePrecedente() 
+{
 
-function pagePrecedente() {
-
-    if (pageActuelle > 1) {
-
+    if (pageActuelle > 1) 
+    {
         chargerProduits(pageActuelle - 1);
-
     }
 
 }
 
 
-
-function pageSuivante() {
+// PAGE SUIVANTE
+function pageSuivante() 
+{
 
     chargerProduits(pageActuelle + 1);
 
 }
 
 
-
-
+// SUPPRESSION (à connecter à la vraie route DELETE)
 async function supprimerProduit(id) {
 
-    // À connecter à ta route DELETE réelle.
     console.log("Produit à supprimer :", id);
 
     alert("La suppression doit encore être reliée à la route DELETE du backend.");

@@ -58,43 +58,42 @@ class CategorieController{
     // }
 
     public function listProduit(): void
-{
-    try {
+    {
+        try {
 
-        $page = max(1, (int)($_GET['page'] ?? 1));
-        $limit = max(1, min(100, (int)($_GET['limit'] ?? 5)));
+            $page = max(1, (int) ($_GET['page'] ?? 1));
+            $limit = max(1, min(100, (int) ($_GET['limit'] ?? 5)));
 
-        $offset = ($page - 1) * $limit;
+            $recherche = trim((string) ($_GET['recherche'] ?? ''));
 
-        // Vérifier la connexion
-        error_log("API PRODUITS : début");
+            $offset = ($page - 1) * $limit;
 
-        // Récupération
-        $produits = $this->produit->getPagination($limit, $offset);
+            // Recherche dans toute la base avant pagination
+            $produits = $this->produit->getPagination(
+                $limit,
+                $offset,
+                $recherche
+            );
 
-        error_log("Produits récupérés : " . count($produits));
+            $total = $this->produit->count($recherche);
 
-        $total = $this->produit->count();
+            $this->app->json([
+                'data' => $produits,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'totalPages' => (int) ceil($total / $limit)
+                ]
+            ]);
 
-        error_log("Total produits : " . $total);
+        } catch (\Throwable $e) {
 
-        $this->app->json([
-            'data' => $produits,
-            'pagination' => [
-                'page' => $page,
-                'limit' => $limit,
-                'total' => $total,
-                'totalPages' => (int) ceil($total / $limit)
-            ]
-        ]);
+            error_log("ERREUR API PRODUITS : " . $e->getMessage());
 
-    } catch (\Throwable $e) {
-
-        error_log("ERREUR API PRODUITS : " . $e->getMessage());
-
-        $this->app->json([
-            'error' => $e->getMessage()
-        ], 500);
+            $this->app->json([
+                'error' => 'Impossible de récupérer les produits.'
+            ], 500);
+        }
     }
-}
 }
