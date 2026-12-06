@@ -65,4 +65,42 @@ class Mouvement
 
         return $stmt->execute($params);
     }
+
+    public function create(array $data): int
+    {
+        $fields = array_intersect_key($data, array_flip(self::FILLABLE));
+
+        if (
+            empty($fields['produit_id']) ||
+            empty($fields['type']) ||
+            empty($fields['quantite'])
+        ) {
+            throw new \InvalidArgumentException('Données du mouvement invalides.');
+        }
+
+        if (empty($fields['date_mouvement'])) {
+            $fields['date_mouvement'] = date('Y-m-d H:i:s');
+        }
+
+        if (empty($fields['created_at'])) {
+            $fields['created_at'] = date('Y-m-d H:i:s');
+        }
+
+        $columns = array_keys($fields);
+        $placeholders = array_map(
+            fn($column) => ':' . $column,
+            $columns
+        );
+
+        $sql = 'INSERT INTO mouvements (' .
+            implode(', ', $columns) .
+            ') VALUES (' .
+            implode(', ', $placeholders) .
+            ')';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($fields);
+
+        return (int) $this->db->lastInsertId();
+    }
 }

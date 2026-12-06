@@ -338,6 +338,20 @@ function afficherProduits(produits) {
         actions.append(boutonModifier, boutonSupprimer);
         tdActions.appendChild(actions);
 
+        // 7. MOUVEMENT DE STOCK
+        const tdMouvement = document.createElement('td');
+
+        const boutonMouvement = document.createElement('button');
+        boutonMouvement.type = 'button';
+        boutonMouvement.className = 'button button-mouvement';
+        boutonMouvement.textContent = 'Mouvement';
+
+        boutonMouvement.addEventListener('click', () => {
+            ouvrirMouvementProduit(produit);
+        });
+
+        tdMouvement.appendChild(boutonMouvement);
+
         
 
 
@@ -348,7 +362,8 @@ function afficherProduits(produits) {
             tdQuantite,
             tdSeuil,
             tdPrix,
-            tdActions
+            tdActions,
+            tdMouvement
         );
 
         tbody.appendChild(tr);
@@ -580,5 +595,128 @@ if (formulaireProduit) {
             boutonEnregistrer.disabled = false;
             boutonEnregistrer.textContent = 'Enregistrer';
         }
+    });
+}
+
+
+
+
+
+// GESTION DES MOUVEMENTS DE STOCK
+const movementDialog = document.getElementById('movement-dialog');
+const movementForm = document.getElementById('movement-form');
+const movementMessage = document.getElementById('movement-message');
+
+function ouvrirMouvementProduit(produit) {
+
+    if (!movementDialog || !movementForm) {
+        console.error('Formulaire de mouvement introuvable.');
+        return;
+    }
+
+    movementForm.reset();
+
+    document.getElementById('movement-product-id').value = produit.id;
+
+    document.getElementById('movement-product-name').textContent =
+        produit.nom + ' — Stock actuel : ' + produit.quantite;
+
+    document.getElementById('movement-type').value = 'entree';
+
+    movementMessage.textContent = '';
+    movementMessage.className = 'movement-message';
+
+    movementDialog.showModal();
+}
+
+
+// Fermeture de la fenêtre
+const closeMovement = document.getElementById('close-movement');
+const cancelMovement = document.getElementById('cancel-movement');
+
+if (closeMovement) {
+    closeMovement.addEventListener('click', () => {
+        movementDialog.close();
+    });
+}
+
+if (cancelMovement) {
+    cancelMovement.addEventListener('click', () => {
+        movementDialog.close();
+    });
+}
+
+
+// Enregistrement du mouvement
+if (movementForm) {
+
+    movementForm.addEventListener('submit', async (event) => {
+
+        event.preventDefault();
+
+        const bouton = document.getElementById('save-movement');
+
+        bouton.disabled = true;
+        bouton.textContent = 'Enregistrement...';
+
+        movementMessage.textContent = '';
+        movementMessage.className = 'movement-message';
+
+        try {
+
+            const formData = new FormData(movementForm);
+
+            // Vérifier le jeton CSRF
+            const csrf = formData.get('csrf_token');
+
+            if (!csrf) {
+                throw new Error(
+                    'Jeton CSRF absent. Actualisez la page et réessayez.'
+                );
+            }
+
+            const response = await fetch('/api/mouvements', {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+
+            const resultat = await response.json();
+
+            if (!response.ok || !resultat.success) {
+                throw new Error(
+                    resultat.message || 'Impossible d’enregistrer le mouvement.'
+                );
+            }
+
+            movementMessage.textContent =
+                resultat.message + ' Nouveau stock : ' +
+                resultat.nouveau_stock;
+
+            movementMessage.className =
+                'movement-message movement-success';
+
+            // Fermer après un court délai et actualiser le tableau
+            setTimeout(() => {
+                movementDialog.close();
+                movementForm.reset();
+                chargerProduits(pageActuelle);
+            }, 800);
+
+        } catch (error) {
+
+            console.error('Erreur mouvement :', error);
+
+            movementMessage.textContent = error.message;
+            movementMessage.className =
+                'movement-message movement-error';
+
+        } finally {
+
+            bouton.disabled = false;
+            bouton.textContent = 'Enregistrer le mouvement';
+
+        }
+
     });
 }

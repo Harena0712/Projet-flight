@@ -17,7 +17,7 @@
 <body data-app="stockroom" data-name="Stockroom" data-page="stock"><a class="skip-link" href="#main">Skip to main
         content</a>
     <div class="shell">
-        <aside class="rail"><a class="brand" href="index.html"><span class="mark"><span class="auth-brand-icon" aria-hidden="true">E</span></span>EasyStock</a>
+        <aside class="rail"><a class="brand" href="/dashboard"><span class="mark"><span class="auth-brand-icon" aria-hidden="true">E</span></span>EasyStock</a>
             
             <div>
                 <p class="eyebrow">Opérations</p>
@@ -37,7 +37,7 @@
                             fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                             <circle cx="12" cy="8" r="4" />
                             <path d="M4 22v-3a8 8 0 0 1 16 0v3" />
-                        </svg><span>Fournisseurs</span></a><a href="movements.html"><svg viewBox="0 0 24 24" fill="none"
+                        </svg><span>Fournisseurs</span></a><a href="/mouvements"><svg viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" />
                             <path d="M12 6v6l4 3" />
@@ -110,6 +110,8 @@
                                     <th scope="col">Seuil</th>
                                     <th scope="col">Coût unitaire</th>
                                     <th scope="col">Action</th>
+                                    <th scope="col">Mouvement</th>
+
                                 </tr>
                             </thead>
                             <tbody id="stock-rows"></tbody>
@@ -185,6 +187,67 @@
 
         </form>
     </dialog>
+
+    
+    <dialog id="movement-dialog" class="movement-dialog">
+        <form id="movement-form" class="movement-form">
+
+            <div class="movement-header">
+                <div>
+                    <span class="movement-eyebrow">GESTION DU STOCK</span>
+                    <h2>Enregistrer un mouvement</h2>
+                    <p>Ajoutez une entrée ou enregistrez une sortie de stock.</p>
+                </div>
+                <button type="button" id="close-movement" class="movement-close" aria-label="Fermer">&times;</button>
+            </div>
+
+            <input type="hidden" name="csrf_token"
+                value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+
+            <input type="hidden" name="produit_id" id="movement-product-id">
+
+            <div class="movement-product-card">
+                <span class="movement-product-icon">▦</span>
+                <div>
+                    <strong id="movement-product-name">Produit</strong>
+                    <small>Produit sélectionné</small>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="movement-type">Type de mouvement</label>
+                <select name="type" id="movement-type" required>
+                    <option value="entree">↓ Entrée de stock</option>
+                    <option value="sortie">↑ Sortie de stock</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="movement-quantity">Quantité</label>
+                <input type="number" name="quantite" id="movement-quantity"
+                    min="1" step="1" placeholder="Ex : 10" required>
+            </div>
+
+            <div class="field">
+                <label for="movement-comment">Commentaire <span>(facultatif)</span></label>
+                <textarea name="commentaire" id="movement-comment"
+                    rows="3" placeholder="Motif du mouvement..."></textarea>
+            </div>
+
+            <div id="movement-message" class="movement-message" role="alert"></div>
+
+            <div class="movement-actions">
+                <button type="button" id="cancel-movement" class="button">
+                    Annuler
+                </button>
+                <button type="submit" id="save-movement" class="button primary">
+                    Enregistrer le mouvement
+                </button>
+            </div>
+
+        </form>
+    </dialog>
+
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <script src="js/vendor/bootstrap.bundle.min.js"></script>
     <script src="/js/main.js"></script>

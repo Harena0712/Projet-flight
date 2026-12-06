@@ -18,7 +18,7 @@
 <body data-app="stockroom" data-name="Stockroom" data-page="overview"><a class="skip-link" href="#main">Skip to main
         content</a>
     <div class="shell">
-        <aside class="rail"><a class="brand" href="index.html"><span class="mark"><span class="auth-brand-icon" aria-hidden="true">E</span></span>EasyStock</a>
+        <aside class="rail"><a class="brand" href="/dashboard"><span class="mark"><span class="auth-brand-icon" aria-hidden="true">E</span></span>EasyStock</a>
   
             <div>
                 <p class="eyebrow">Opérations</p>
@@ -38,7 +38,7 @@
                             fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                             <circle cx="12" cy="8" r="4" />
                             <path d="M4 22v-3a8 8 0 0 1 16 0v3" />
-                        </svg><span>Fournisseurs</span></a><a href="movements.html"><svg viewBox="0 0 24 24" fill="none"
+                        </svg><span>Fournisseurs</span></a><a href="/mouvements"><svg viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" />
                             <path d="M12 6v6l4 3" />

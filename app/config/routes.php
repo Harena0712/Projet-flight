@@ -2,6 +2,7 @@
 
 use app\controllers\AuthentificationController;
 use app\controllers\CategorieController;
+use app\controllers\MouvementController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
 use flight\Engine;
@@ -74,6 +75,16 @@ $router->group('', function(Router $router) {
 		CategorieController::class,
 		'deleteProduit'
 	]);
+
+	$router->post(
+		'/api/mouvements',
+		[CategorieController::class, 'enregistrerMouvement']
+	);
+
+	$router->get(
+		'/mouvements',
+		[MouvementController::class, 'showMouvement']
+	);
 
 }, [
     SecurityHeadersMiddleware::class,

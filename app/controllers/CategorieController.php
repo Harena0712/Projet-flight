@@ -6,6 +6,7 @@ use app\models\Produit;
 use app\models\Categorie;
 
 use flight\Engine;
+use PDO;
 
 class CategorieController{
     protected Engine $app;
@@ -408,6 +409,146 @@ class CategorieController{
                 'success' => false,
                 'message' => 'Une erreur est survenue lors de la suppression.'
             ], 500);
+        }
+    }
+
+    public function enregistrerMouvement(): void
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+
+        $repondre = function (string $message, int $status = 200, array $extra = []): void {
+            http_response_code($status);
+            echo json_encode(
+                array_merge(['success' => $status < 400, 'message' => $message], $extra),
+                JSON_UNESCAPED_UNICODE
+            );
+            exit;
+        };
+
+        // Vérifier la connexion
+        if (empty($_SESSION['auth_user']['id'])) {
+            $repondre('Authentification requise.', 401);
+        }
+
+        // Vérifier le jeton CSRF
+        $csrf = $_POST['csrf_token'] ?? '';
+
+        if (
+            empty($_SESSION['csrf_token']) ||
+            !hash_equals($_SESSION['csrf_token'], $csrf)
+        ) {
+            $repondre('Jeton CSRF invalide.', 403);
+        }
+
+        $produitId = filter_var($_POST['produit_id'] ?? null, FILTER_VALIDATE_INT);
+        $type = $_POST['type'] ?? '';
+        $quantite = filter_var($_POST['quantite'] ?? null, FILTER_VALIDATE_INT);
+        $commentaire = trim($_POST['commentaire'] ?? '');
+
+        if (!$produitId || $produitId <= 0) {
+            $repondre('Produit invalide.', 422);
+        }
+
+        if (!in_array($type, ['entree', 'sortie'], true)) {
+            $repondre('Type de mouvement invalide.', 422);
+        }
+
+        if (!$quantite || $quantite <= 0) {
+            $repondre('La quantité doit être supérieure à zéro.', 422);
+        }
+
+        $utilisateurId = (int) $_SESSION['auth_user']['id'];
+        $dateMouvement = date('Y-m-d H:i:s');
+
+        $db = \Flight::db();
+
+        try {
+            $db->beginTransaction();
+
+            // Récupérer le produit
+            $stmt = $db->prepare(
+                'SELECT id, quantite
+                FROM produits
+                WHERE id = :id AND deleted_at IS NULL'
+            );
+
+            $stmt->execute([':id' => $produitId]);
+            $produit = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$produit) {
+                $db->rollBack();
+                $repondre('Produit introuvable.', 404);
+            }
+
+            $stockActuel = (int) $produit['quantite'];
+
+            // Calculer le nouveau stock
+            if ($type === 'entree') {
+                $nouveauStock = $stockActuel + $quantite;
+            } else {
+                if ($quantite > $stockActuel) {
+                    $db->rollBack();
+                    $repondre('Stock insuffisant pour effectuer cette sortie.', 422);
+                }
+
+                $nouveauStock = $stockActuel - $quantite;
+            }
+
+            // Mettre à jour le stock
+            $update = $db->prepare(
+                'UPDATE produits
+                SET quantite = :quantite, updated_at = :updated_at
+                WHERE id = :id'
+            );
+
+            $update->execute([
+                ':quantite' => $nouveauStock,
+                ':updated_at' => $dateMouvement,
+                ':id' => $produitId
+            ]);
+
+            // Enregistrer le mouvement
+            $insert = $db->prepare(
+                'INSERT INTO mouvements
+                (produit_id, utilisateur_id, type, quantite, commentaire, date_mouvement, created_at)
+                VALUES
+                (:produit_id, :utilisateur_id, :type, :quantite, :commentaire, :date_mouvement, :created_at)'
+            );
+
+            $insert->execute([
+                ':produit_id' => $produitId,
+                ':utilisateur_id' => $utilisateurId,
+                ':type' => $type,
+                ':quantite' => $quantite,
+                ':commentaire' => $commentaire !== '' ? $commentaire : null,
+                ':date_mouvement' => $dateMouvement,
+                ':created_at' => $dateMouvement
+            ]);
+
+            $mouvementId = (int) $db->lastInsertId();
+
+            $db->commit();
+
+            $repondre('Mouvement enregistré avec succès.', 200, [
+                'mouvement_id' => $mouvementId,
+                'nouveau_stock' => $nouveauStock
+            ]);
+
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+
+            error_log('Erreur mouvement stock : ' . $e->getMessage());
+
+            $repondre(
+                'Erreur SQL : ' . $e->getMessage(),
+                500
+            );
         }
     }
 }
