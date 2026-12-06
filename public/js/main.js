@@ -5,6 +5,8 @@ let delaiRecherche = null;
 let rechercheActuelle = '';
 let requeteEnCours = null;
 
+let categorieActuelle = '';
+
 console.log("MAIN.JS EST CHARGÉ");
 
 // Initialisation
@@ -15,41 +17,115 @@ document.addEventListener('DOMContentLoaded', () => {
     const precedent = document.getElementById('stock-prev');
     const suivant = document.getElementById('stock-next');
     const recherche = document.getElementById('stock-search');
+    const categorie = document.getElementById('stock-category');
 
-    if (precedent) 
-    {
+    if (precedent) {
         precedent.addEventListener('click', pagePrecedente);
     }
 
-    if (suivant) 
-    {
+    if (suivant) {
         suivant.addEventListener('click', pageSuivante);
     }
 
-    // RECHERCHE AVEC DÉLAI DE 400 MS
+    // Recherche avec délai de 400 ms
     if (recherche) {
 
         recherche.addEventListener('input', () => {
 
-            // Annuler le délai précédent
             clearTimeout(delaiRecherche);
 
-            // Attendre 400 ms après la dernière frappe
             delaiRecherche = setTimeout(() => {
 
                 rechercheActuelle = recherche.value.trim();
 
-                // Repartir de la première page des résultats
                 chargerProduits(1);
 
             }, 400);
-
         });
     }
 
-    // Chargement initial
+    // Filtre par catégorie
+    if (categorie) {
+
+        categorie.addEventListener('change', () => {
+
+            clearTimeout(delaiRecherche);
+
+            if (recherche) {
+                rechercheActuelle = recherche.value.trim();
+            }
+
+            categorieActuelle = categorie.value;
+
+            chargerProduits(1);
+        });
+    }
+
+    // Charger les catégories et les produits
+    chargerCategories();
     chargerProduits(1);
 });
+
+
+async function chargerCategories() {
+
+    const select = document.getElementById('stock-category');
+
+    if (!select) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch('/api/categories');
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP ${response.status}`);
+        }
+
+        const resultat = await response.json();
+
+        const categories = resultat.data;
+
+        // Vider les anciennes options
+        select.replaceChildren();
+
+        // Option par défaut
+        const optionToutes = document.createElement('option');
+
+        optionToutes.value = '';
+        optionToutes.textContent = 'Toutes les catégories';
+
+        select.appendChild(optionToutes);
+
+        // Ajouter les catégories depuis la base de données
+        categories.forEach(categorie => {
+
+            const option = document.createElement('option');
+
+            option.value = categorie.id;
+            option.textContent = categorie.nom;
+
+            select.appendChild(option);
+
+        });
+
+        console.log("CATÉGORIES CHARGÉES :", categories);
+
+    } catch (error) {
+
+        console.error("Erreur de chargement des catégories :", error);
+
+        select.replaceChildren();
+
+        const option = document.createElement('option');
+
+        option.value = '';
+        option.textContent = 'Erreur de chargement';
+
+        select.appendChild(option);
+    }
+}
 
 
 // CHARGEMENT DES PRODUITS
@@ -81,10 +157,11 @@ async function chargerProduits(page = 1) {
         const params = new URLSearchParams({
             page: page,
             limit: produitsParPage,
-            recherche: rechercheActuelle
+            recherche: rechercheActuelle,
+            categorie_id: categorieActuelle
         });
 
-        // Appel API
+        //appel api
         const response = await fetch(
             `/api/produits?${params.toString()}`,
             { signal }

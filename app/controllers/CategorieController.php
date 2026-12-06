@@ -3,12 +3,14 @@
 namespace app\controllers;
 
 use app\models\Produit;
+use app\models\Categorie;
 
 use flight\Engine;
 
 class CategorieController{
     protected Engine $app;
     protected Produit $produit;
+    protected Categorie $categorie;
 
     public function __construct(Engine $app)
     {
@@ -16,6 +18,7 @@ class CategorieController{
         $db = \Flight::db();
 
         $this->produit = new Produit($db);
+        $this->categorie = new Categorie($db);
     }
 
     public function showCategories(): void{
@@ -65,17 +68,42 @@ class CategorieController{
             $limit = max(1, min(100, (int) ($_GET['limit'] ?? 5)));
 
             $recherche = trim((string) ($_GET['recherche'] ?? ''));
+            $recherche = mb_substr($recherche, 0, 100);
+
+            // Catégorie sélectionnée
+            $categorieId = null;
+            $categorieParam = $_GET['categorie_id'] ?? '';
+
+            if ($categorieParam !== '') {
+
+                $categorieId = filter_var(
+                    $categorieParam,
+                    FILTER_VALIDATE_INT
+                );
+
+                if ($categorieId === false || $categorieId <= 0) {
+                    $this->app->json([
+                        'error' => 'Identifiant de catégorie invalide.'
+                    ], 400);
+
+                    return;
+                }
+            }
 
             $offset = ($page - 1) * $limit;
 
-            // Recherche dans toute la base avant pagination
+            // Recherche globale + filtre catégorie
             $produits = $this->produit->getPagination(
                 $limit,
                 $offset,
-                $recherche
+                $recherche,
+                $categorieId
             );
 
-            $total = $this->produit->count($recherche);
+            $total = $this->produit->count(
+                $recherche,
+                $categorieId
+            );
 
             $this->app->json([
                 'data' => $produits,
@@ -89,10 +117,30 @@ class CategorieController{
 
         } catch (\Throwable $e) {
 
-            error_log("ERREUR API PRODUITS : " . $e->getMessage());
+            error_log('ERREUR API PRODUITS : ' . $e->getMessage());
 
             $this->app->json([
                 'error' => 'Impossible de récupérer les produits.'
+            ], 500);
+        }
+    }
+
+    public function listCategories(): void
+    {
+        try {
+
+            $categories = $this->categorie->getAll();
+
+            $this->app->json([
+                'data' => $categories
+            ]);
+
+        } catch (\Throwable $e) {
+
+            error_log('ERREUR API CATEGORIES : ' . $e->getMessage());
+
+            $this->app->json([
+                'error' => 'Impossible de récupérer les catégories.'
             ], 500);
         }
     }

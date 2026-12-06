@@ -83,7 +83,7 @@
                     </div>
                     <div class="toolbar">
                         <div class="field grow"><label for="stock-search">Trouver un produit</label><input type="search"
-                                id="stock-search" placeholder="Produit, UGS or bac"></div>
+                                id="stock-search" placeholder="Produit, prix , seuil ..."></div>
                         <div class="field"><label for="stock-category">Catégorie</label><select id="stock-category">
                                 <option>Toutes les catégories</option>
                                 <option>Tools</option>

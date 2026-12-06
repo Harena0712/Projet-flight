@@ -55,6 +55,11 @@ $router->group('', function(Router $router) {
 		'listProduit'
 	]);
 
+	$router->get('/api/categories', [
+		CategorieController::class, 
+		'listCategories'
+	]);
+
 }, [
     SecurityHeadersMiddleware::class,
     AuthMiddleware::class

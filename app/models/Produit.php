@@ -82,54 +82,61 @@ class Produit
 
    
     //Recherche globale + pagination
-    
-    public function getPagination(int $limit,int $offset,string $recherche = ''): array {
+  
+    public function getPagination(int $limit,int $offset,string $recherche = '',?int $categorieId = null): array {
 
         $sql = 'SELECT * FROM produits';
+        $conditions = [];
         $params = [];
 
+        // Recherche
         if ($recherche !== '') {
 
-            // Recherche numérique : correspondance exacte
             if (is_numeric($recherche)) {
 
-                $sql .= '
-                    WHERE id = :id
-                    OR categorie_id = :categorie
-                    OR prix = :prix
-                    OR quantite = :quantite
-                    OR seuil_minimum = :seuil
-                    OR nom LIKE :nom
-                    OR description LIKE :description
-                ';
+                $conditions[] = '(
+                    id = :search_id
+                    OR categorie_id = :search_categorie
+                    OR prix = :search_prix
+                    OR quantite = :search_quantite
+                    OR seuil_minimum = :search_seuil
+                    OR nom LIKE :search_nom
+                    OR description LIKE :search_description
+                )';
 
                 $mot = '%' . $recherche . '%';
 
-                $params = [
-                    ':id' => $recherche,
-                    ':categorie' => $recherche,
-                    ':prix' => $recherche,
-                    ':quantite' => $recherche,
-                    ':seuil' => $recherche,
-                    ':nom' => $mot,
-                    ':description' => $mot
-                ];
+                $params[':search_id'] = $recherche;
+                $params[':search_categorie'] = $recherche;
+                $params[':search_prix'] = $recherche;
+                $params[':search_quantite'] = $recherche;
+                $params[':search_seuil'] = $recherche;
+                $params[':search_nom'] = $mot;
+                $params[':search_description'] = $mot;
 
             } else {
 
-                // Recherche textuelle partielle
-                $sql .= '
-                    WHERE nom LIKE :nom
-                    OR description LIKE :description
-                ';
+                $conditions[] = '(
+                    nom LIKE :search_nom
+                    OR description LIKE :search_description
+                )';
 
                 $mot = '%' . $recherche . '%';
 
-                $params = [
-                    ':nom' => $mot,
-                    ':description' => $mot
-                ];
+                $params[':search_nom'] = $mot;
+                $params[':search_description'] = $mot;
             }
+        }
+
+        // Filtre catégorie
+        if ($categorieId !== null) {
+            $conditions[] = 'categorie_id = :categorie_id';
+            $params[':categorie_id'] = $categorieId;
+        }
+
+        // Construire la requête
+        if (!empty($conditions)) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
 
         $sql .= ' ORDER BY id ASC LIMIT :limit OFFSET :offset';
@@ -137,7 +144,11 @@ class Produit
         $stmt = $this->db->prepare($sql);
 
         foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value, PDO::PARAM_STR);
+            $type = $key === ':categorie_id'
+                ? PDO::PARAM_INT
+                : PDO::PARAM_STR;
+
+            $stmt->bindValue($key, $value, $type);
         }
 
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
@@ -150,59 +161,71 @@ class Produit
 
 
     
-    //Compter les résultats de la recherche globale
- 
-    public function count(string $recherche = ''): int
-    {
+    //Compter les résultats après recherche et filtre
+   
+    public function count(string $recherche = '', ?int $categorieId = null): int {
+
         $sql = 'SELECT COUNT(*) FROM produits';
+        $conditions = [];
         $params = [];
 
+        // Recherche
         if ($recherche !== '') {
 
             if (is_numeric($recherche)) {
 
-                $sql .= '
-                    WHERE id = :id
-                    OR categorie_id = :categorie
-                    OR prix = :prix
-                    OR quantite = :quantite
-                    OR seuil_minimum = :seuil
-                    OR nom LIKE :nom
-                    OR description LIKE :description
-                ';
+                $conditions[] = '(
+                    id = :search_id
+                    OR categorie_id = :search_categorie
+                    OR prix = :search_prix
+                    OR quantite = :search_quantite
+                    OR seuil_minimum = :search_seuil
+                    OR nom LIKE :search_nom
+                    OR description LIKE :search_description
+                )';
 
                 $mot = '%' . $recherche . '%';
 
-                $params = [
-                    ':id' => $recherche,
-                    ':categorie' => $recherche,
-                    ':prix' => $recherche,
-                    ':quantite' => $recherche,
-                    ':seuil' => $recherche,
-                    ':nom' => $mot,
-                    ':description' => $mot
-                ];
+                $params[':search_id'] = $recherche;
+                $params[':search_categorie'] = $recherche;
+                $params[':search_prix'] = $recherche;
+                $params[':search_quantite'] = $recherche;
+                $params[':search_seuil'] = $recherche;
+                $params[':search_nom'] = $mot;
+                $params[':search_description'] = $mot;
 
             } else {
 
-                $sql .= '
-                    WHERE nom LIKE :nom
-                    OR description LIKE :description
-                ';
+                $conditions[] = '(
+                    nom LIKE :search_nom
+                    OR description LIKE :search_description
+                )';
 
                 $mot = '%' . $recherche . '%';
 
-                $params = [
-                    ':nom' => $mot,
-                    ':description' => $mot
-                ];
+                $params[':search_nom'] = $mot;
+                $params[':search_description'] = $mot;
             }
+        }
+
+        // Filtre catégorie
+        if ($categorieId !== null) {
+            $conditions[] = 'categorie_id = :categorie_id';
+            $params[':categorie_id'] = $categorieId;
+        }
+
+        if (!empty($conditions)) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
 
         $stmt = $this->db->prepare($sql);
 
         foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value, PDO::PARAM_STR);
+            $type = $key === ':categorie_id'
+                ? PDO::PARAM_INT
+                : PDO::PARAM_STR;
+
+            $stmt->bindValue($key, $value, $type);
         }
 
         $stmt->execute();
