@@ -35,7 +35,7 @@ class Produit
 
     public function getAll(): array
     {
-        $stmt = $this->db->query('SELECT * FROM produits');
+        $stmt = $this->db->query('SELECT * FROM produits ORDER BY id DESC');
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -66,5 +66,22 @@ class Produit
         );
 
         return $stmt->execute($params);
+    }
+
+    public function getPagination(int $limit, int $offset): array{
+        $stmt = $this->db->prepare('SELECT * FROM produits ORDER BY id ASC LIMIT :limit OFFSET :offset');
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function count(): int{
+       $stmt = $this->db->query(
+        'SELECT COUNT(*) as total FROM produits'
+    );
+
+    return (int) $stmt->fetchColumn();
     }
 }
