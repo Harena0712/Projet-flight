@@ -80,15 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 async function chargerCategories() {
-
-    const select = document.getElementById('stock-category');
-
-    if (!select) {
-        return;
-    }
-
     try {
-
         const response = await fetch('/api/categories');
 
         if (!response.ok) {
@@ -96,46 +88,48 @@ async function chargerCategories() {
         }
 
         const resultat = await response.json();
+        const categories = resultat.data || [];
 
-        const categories = resultat.data;
+        // Filtre des catégories
+        const filtreCategorie = document.getElementById('stock-category');
 
-        // Vider les anciennes options
-        select.replaceChildren();
+        if (filtreCategorie) {
+            filtreCategorie.replaceChildren();
 
-        // Option par défaut
-        const optionToutes = document.createElement('option');
+            const optionToutes = document.createElement('option');
+            optionToutes.value = '';
+            optionToutes.textContent = 'Toutes les catégories';
+            filtreCategorie.appendChild(optionToutes);
 
-        optionToutes.value = '';
-        optionToutes.textContent = 'Toutes les catégories';
+            categories.forEach(categorie => {
+                const option = document.createElement('option');
+                option.value = categorie.id;
+                option.textContent = categorie.nom;
+                filtreCategorie.appendChild(option);
+            });
+        }
 
-        select.appendChild(optionToutes);
+        // Catégories du formulaire d'ajout
+        const categorieProduit = document.getElementById('product-categorie');
 
-        // Ajouter les catégories depuis la base de données
-        categories.forEach(categorie => {
+        if (categorieProduit) {
+            categorieProduit.replaceChildren();
 
-            const option = document.createElement('option');
+            const optionDefaut = document.createElement('option');
+            optionDefaut.value = '';
+            optionDefaut.textContent = 'Choisir une catégorie';
+            categorieProduit.appendChild(optionDefaut);
 
-            option.value = categorie.id;
-            option.textContent = categorie.nom;
-
-            select.appendChild(option);
-
-        });
-
-        console.log("CATÉGORIES CHARGÉES :", categories);
+            categories.forEach(categorie => {
+                const option = document.createElement('option');
+                option.value = categorie.id;
+                option.textContent = categorie.nom;
+                categorieProduit.appendChild(option);
+            });
+        }
 
     } catch (error) {
-
-        console.error("Erreur de chargement des catégories :", error);
-
-        select.replaceChildren();
-
-        const option = document.createElement('option');
-
-        option.value = '';
-        option.textContent = 'Erreur de chargement';
-
-        select.appendChild(option);
+        console.error('Erreur chargement catégories :', error);
     }
 }
 
@@ -321,38 +315,30 @@ function afficherProduits(produits) {
         actions.className = 'actions';
 
         // Bouton modifier
-        const modifier = document.createElement('button');
+        const boutonModifier = document.createElement('button');
+        boutonModifier.type = 'button';
+        boutonModifier.className = 'button';
+        boutonModifier.textContent = 'Modifier';
 
-        modifier.type = 'button';
-        modifier.className = 'button small';
-        modifier.textContent = 'Modifier';
-
-        modifier.addEventListener('click', () => {
-
-            window.location.href =
-                `/produits/modifier?id=${encodeURIComponent(produit.id)}`;
-
+        boutonModifier.addEventListener('click', () => {
+            ouvrirModificationProduit(produit);
         });
 
 
         // Bouton supprimer
-        const supprimer = document.createElement('button');
+        const boutonSupprimer = document.createElement('button');
+        boutonSupprimer.type = 'button';
+        boutonSupprimer.className = 'button button-delete';
+        boutonSupprimer.textContent = 'Supprimer';
 
-        supprimer.type = 'button';
-        supprimer.className = 'button danger small';
-        supprimer.textContent = 'Supprimer';
-
-        supprimer.addEventListener('click', () => {
-
-            if (confirm(`Voulez-vous supprimer "${produit.nom}" ?`)) {
-                supprimerProduit(produit.id);
-            }
-
+        boutonSupprimer.addEventListener('click', () => {
+            supprimerProduit(produit.id);
         });
 
-        actions.append(modifier, supprimer);
-
+        actions.append(boutonModifier, boutonSupprimer);
         tdActions.appendChild(actions);
+
+        
 
 
         // AJOUT DES 6 COLONNES
@@ -429,8 +415,170 @@ function pageSuivante()
 
 // SUPPRESSION (à connecter à la vraie route DELETE)
 async function supprimerProduit(id) {
+    const confirmation = confirm(
+        'Voulez-vous vraiment supprimer ce produit ? Cette action est irréversible.'
+    );
 
-    console.log("Produit à supprimer :", id);
+    if (!confirmation) {
+        return;
+    }
 
-    alert("La suppression doit encore être reliée à la route DELETE du backend.");
+    try {
+        const formData = new FormData();
+
+        const csrfInput = document.querySelector(
+            '#product-form [name="csrf_token"]'
+        );
+
+        if (!csrfInput || !csrfInput.value) {
+            throw new Error('Token CSRF introuvable. Actualisez la page.');
+        }
+
+        formData.append('id', id);
+        formData.append('csrf_token', csrfInput.value);
+
+        const response = await fetch('/api/produits/supprimer', {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin'
+        });
+
+        const resultat = await response.json();
+
+        if (!response.ok) {
+            throw new Error(resultat.message || 'Erreur de suppression.');
+        }
+
+        alert(resultat.message);
+
+        chargerProduits(1);
+
+    } catch (error) {
+        console.error('Erreur suppression :', error);
+        alert(error.message);
+    }
+}
+
+// Ouvrir le formulaire avec les informations du produit
+function ouvrirModificationProduit(produit) {
+    const dialog = document.getElementById('dialog');
+    const formulaire = document.getElementById('product-form');
+
+    if (!dialog || !formulaire) {
+        console.error('Formulaire de produit introuvable.');
+        return;
+    }
+
+    formulaire.reset();
+
+    document.getElementById('product-id').value = produit.id;
+    document.getElementById('product-nom').value = produit.nom ?? '';
+    document.getElementById('product-description').value =
+        produit.description ?? '';
+
+    document.getElementById('product-categorie').value =
+        produit.categorie_id ?? '';
+
+    document.getElementById('product-prix').value = produit.prix ?? 0;
+    document.getElementById('product-quantite').value =
+        produit.quantite ?? 0;
+
+    document.getElementById('product-seuil').value =
+        produit.seuil_minimum ?? 0;
+
+    document.getElementById('dialog-title').textContent =
+        'Modifier le produit';
+
+    document.getElementById('save-product').textContent =
+        'Enregistrer les modifications';
+
+    dialog.showModal();
+}
+
+
+// Ouverture du formulaire
+const boutonAjouter = document.getElementById('add-product');
+const dialog = document.getElementById('dialog');
+const formulaireProduit = document.getElementById('product-form');
+const boutonFermer = document.getElementById('close-dialog');
+
+
+// Ouverture pour ajouter un nouveau produit
+if (boutonAjouter && dialog) {
+    boutonAjouter.addEventListener('click', () => {
+        formulaireProduit.reset();
+
+        document.getElementById('product-id').value = '';
+
+        document.getElementById('dialog-title').textContent =
+            'Ajouter un produit';
+
+        document.getElementById('save-product').textContent =
+            'Enregistrer';
+
+        dialog.showModal();
+    });
+}
+
+
+// Fermeture du formulaire
+if (boutonFermer && dialog) {
+    boutonFermer.addEventListener('click', () => {
+        dialog.close();
+    });
+}
+
+
+// Ajout ou modification
+if (formulaireProduit) {
+    formulaireProduit.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const boutonEnregistrer =
+            document.getElementById('save-product');
+
+        const id = document.getElementById('product-id').value;
+
+        const url = id
+            ? '/api/produits/modifier'
+            : '/api/produits';
+
+        boutonEnregistrer.disabled = true;
+        boutonEnregistrer.textContent = 'Enregistrement...';
+
+        try {
+            const formData = new FormData(formulaireProduit);
+
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+
+            const resultat = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    resultat.message || 'Une erreur est survenue.'
+                );
+            }
+
+            alert(resultat.message);
+
+            dialog.close();
+            formulaireProduit.reset();
+
+            document.getElementById('product-id').value = '';
+
+            chargerProduits(1);
+
+        } catch (error) {
+            console.error('Erreur produit :', error);
+            alert(error.message);
+
+        } finally {
+            boutonEnregistrer.disabled = false;
+            boutonEnregistrer.textContent = 'Enregistrer';
+        }
+    });
 }

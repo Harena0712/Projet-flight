@@ -1540,3 +1540,14 @@ dialog .close {
 }
 
 
+
+.button-delete {
+    background-color: #dc3545;
+    color: white;
+    border: 1px solid #dc3545;
+}
+
+.button-delete:hover {
+    background-color: #b02a37;
+    border-color: #b02a37;
+}

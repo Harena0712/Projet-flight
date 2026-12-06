@@ -236,4 +236,26 @@ class Produit
 
         return (int) $stmt->fetchColumn();
     }
+
+    //ajouter produit
+    public function create(array $data): int
+    {
+        $sql = "INSERT INTO produits
+                (nom, description, categorie_id, prix, quantite, seuil_minimum)
+                VALUES
+                (:nom, :description, :categorie_id, :prix, :quantite, :seuil_minimum)";
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            ':nom' => $data['nom'],
+            ':description' => $data['description'],
+            ':categorie_id' => $data['categorie_id'],
+            ':prix' => $data['prix'],
+            ':quantite' => $data['quantite'],
+            ':seuil_minimum' => $data['seuil_minimum']
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
 }

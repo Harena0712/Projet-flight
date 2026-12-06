@@ -60,6 +60,21 @@ $router->group('', function(Router $router) {
 		'listCategories'
 	]);
 
+	$router->post('/api/produits', [
+		CategorieController::class, 
+		'createProduit'
+	]);
+
+	$router->post('/api/produits/modifier', [
+		CategorieController::class,
+		'updateProduit'
+	]);
+
+	$router->post('/api/produits/supprimer', [
+		CategorieController::class,
+		'deleteProduit'
+	]);
+
 }, [
     SecurityHeadersMiddleware::class,
     AuthMiddleware::class

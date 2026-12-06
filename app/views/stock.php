@@ -127,7 +127,64 @@
             </footer>
         </div>
     </div>
-    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+        <form id="product-form">
+            <input type="hidden" name="csrf_token"
+                 value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+
+            <input type="hidden" name="id" id="product-id" value="">
+
+            <h2 id="dialog-title">Ajouter un produit</h2>
+
+            <div class="field">
+                <label for="product-nom">Nom du produit</label>
+                <input type="text" id="product-nom" name="nom"
+                    placeholder="Ex : Ordinateur portable" required>
+            </div>
+
+            <div class="field">
+                <label for="product-description">Description</label>
+                <textarea id="product-description" name="description"
+                        placeholder="Description du produit"></textarea>
+            </div>
+
+            <div class="field">
+                <label for="product-categorie">Catégorie</label>
+                <select id="product-categorie" name="categorie_id" required>
+                    <option value="">Choisir une catégorie</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="product-prix">Prix unitaire (Ar)</label>
+                <input type="number" id="product-prix" name="prix"
+                    min="0" step="0.01" required>
+            </div>
+
+            <div class="field">
+                <label for="product-quantite">Quantité initiale</label>
+                <input type="number" id="product-quantite" name="quantite"
+                    min="0" step="1" value="0" required>
+            </div>
+
+            <div class="field">
+                <label for="product-seuil">Seuil minimum</label>
+                <input type="number" id="product-seuil" name="seuil_minimum"
+                    min="0" step="1" value="5" required>
+            </div>
+
+            <div class="actions">
+                <button type="button" class="button" id="close-dialog">
+                    Annuler
+                </button>
+
+                <button type="submit" class="button primary" id="save-product">
+                    Enregistrer
+                </button>
+            </div>
+
+        </form>
+    </dialog>
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <script src="js/vendor/bootstrap.bundle.min.js"></script>
     <script src="/js/main.js"></script>
