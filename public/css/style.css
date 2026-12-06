@@ -122,23 +122,30 @@ button:disabled {
 
 .brand {
     display: flex;
-    gap: 11px;
     align-items: center;
-    color: #fff;
-    font-size: 24px;
-    letter-spacing: -1px;
+    gap: 12px;
+    color: #ffffff;
     text-decoration: none;
-    font-weight: 750
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -0.6px;
 }
 
+
 .mark {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 36px;
-    color: #fff;
-    background: var(--accent);
-    border-radius: 8px
+    width: 42px;
+    height: 42px;
+    background: #E0AA3D;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(224, 170, 61, 0.2);
+}
+.auth-brand-icon {
+    color: #03224C;
+    font-size: 23px;
+    font-weight: 800;
 }
 
 .mark svg {
@@ -152,17 +159,34 @@ button:disabled {
 }
 
 .workspace {
-    border: 1px solid #556079;
-    border-radius: 8px;
-    padding: 11px 12px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: rgba(255, 255, 255, 0.65);
     font-size: 12px;
-    line-height: 1.8
+    line-height: 1.5;
 }
 
 .workspace strong {
-    display: block;
+    color: #ffffff;
     font-size: 14px;
-    color: #fff
+    font-weight: 650;
+    letter-spacing: 0.1px;
+}
+
+.workspace strong::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: #E0AA3D;
+    border-radius: 50%;
+    margin-right: 9px;
+    vertical-align: middle;
 }
 
 .rail nav {

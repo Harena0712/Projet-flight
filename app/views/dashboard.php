@@ -12,15 +12,13 @@
     <script>document.documentElement.classList.add('js'); try { if (localStorage.getItem('stockroom-theme') === 'dark') document.documentElement.classList.add('dark') } catch (e) { }</script>
     <link rel="stylesheet" href="css/vendor/bootstrap.min.css">
     <link rel="stylesheet" href="css/style.css">
+    
 </head>
 
 <body data-app="stockroom" data-name="Stockroom" data-page="overview"><a class="skip-link" href="#main">Skip to main
         content</a>
     <div class="shell">
-        <aside class="rail"><a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <path d="m3 7 9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7 4.8l10 5.5" />
-                    </svg></span>Stockroom</a>
+        <aside class="rail"><a class="brand" href="index.html"><span class="mark"><span class="auth-brand-icon" aria-hidden="true">E</span></span>EasyStock</a>
             <div class="workspace"><strong>Fieldwork Supply Co.</strong>Entrepôt 01 · Portland</div>
             <div>
                 <p class="eyebrow">Opérations</p>
