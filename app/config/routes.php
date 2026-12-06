@@ -1,24 +1,106 @@
 <?php
 
-use app\controllers\ApiExampleController;
 use app\controllers\AuthentificationController;
+use app\controllers\CategorieController;
+use app\controllers\MouvementController;
 use app\middlewares\SecurityHeadersMiddleware;
+use app\middlewares\AuthMiddleware;
 use flight\Engine;
 use flight\net\Router;
 
-/** 
- * @var Router $router 
+/**
+ * @var Router $router
  * @var Engine $app
  */
 
-// This wraps all routes in the group with the SecurityHeadersMiddleware
-$router->group('', function(Router $router) use ($app) {
+// Routes publiques
+$router->group('', function(Router $router) {
 
-	$router->get('/', [ AuthentificationController::class, 'showLogin' ]);
-	$router->get('/connexion', [ AuthentificationController::class, 'showLogin' ]);
-	$router->post('/connexion', [ AuthentificationController::class, 'login' ]);
-	$router->get('/dashboard', [ AuthentificationController::class, 'dashboard' ]);
-	$router->get('/logout', [ AuthentificationController::class, 'logout' ]);
+    $router->get('/', [
+        AuthentificationController::class,
+        'showLogin'
+    ]);
+
+    $router->get('/connexion', [
+        AuthentificationController::class,
+        'showLogin'
+    ]);
+
+    $router->post('/connexion', [
+        AuthentificationController::class,
+        'login'
+    ]);
+
+}, [SecurityHeadersMiddleware::class]);
+
+// Routes protégées
+$router->group('', function(Router $router) {
+
+    $router->get('/dashboard', [
+        AuthentificationController::class,
+        'dashboard'
+    ]);
+
+    $router->get('/stock', [
+        CategorieController::class,
+        'showCategories'
+    ]);
+
+    $router->get('/logout', [
+        AuthentificationController::class,
+        'logout'
+    ]);
+
+	$router->get('/api/produits', [
+		CategorieController::class, 
+		'listProduit'
+	]);
+
+	$router->get('/api/categories', [
+		CategorieController::class, 
+		'listCategories'
+	]);
+
+	$router->post('/api/produits', [
+		CategorieController::class, 
+		'createProduit'
+	]);
+
+	$router->post('/api/produits/modifier', [
+		CategorieController::class,
+		'updateProduit'
+	]);
+
+	$router->post('/api/produits/supprimer', [
+		CategorieController::class,
+		'deleteProduit'
+	]);
+
+	$router->post(
+		'/api/mouvements',
+		[CategorieController::class, 'enregistrerMouvement']
+	);
+
+	$router->get(
+		'/mouvements',
+		[MouvementController::class, 'showMouvement']
+	);
+
+	$router->get(
+		'/api/mouvements',
+		[MouvementController::class, 'listMouvements']
+	);
+
+	$router->post(
+		'/api/mouvements',
+		[MouvementController::class, 'enregistrerMouvement']
+	);
+
+}, [
+    SecurityHeadersMiddleware::class,
+    AuthMiddleware::class
+]);
+
 
 	// $router->get('/', function() use ($app) {
 	// 	$controller = new ApiExampleController(Flight::app());
@@ -55,4 +137,3 @@ $router->group('', function(Router $router) use ($app) {
 	// 	$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
 	// });
 	
-}, [ SecurityHeadersMiddleware::class ]);
