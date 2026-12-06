@@ -15,8 +15,10 @@ use flight\net\Router;
 $router->group('', function(Router $router) use ($app) {
 
 	$router->get('/', [ AuthentificationController::class, 'showLogin' ]);
+	$router->get('/connexion', [ AuthentificationController::class, 'showLogin' ]);
 	$router->post('/connexion', [ AuthentificationController::class, 'login' ]);
 	$router->get('/dashboard', [ AuthentificationController::class, 'dashboard' ]);
+	$router->get('/logout', [ AuthentificationController::class, 'logout' ]);
 
 	// $router->get('/', function() use ($app) {
 	// 	$controller = new ApiExampleController(Flight::app());
