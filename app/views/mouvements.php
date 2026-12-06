@@ -68,47 +68,76 @@
                 <div class="page-head">
                     <div>
                         
-                        <h1>A record of every change.</h1>
-                        <p>Receipts, issues and count corrections show what changed, why it changed, and the resulting
-                            balance.</p>
+                        <h1>Un registre de chaque modification.</h1>
+                        <p>Les reçus, les sorties et les corrections de comptage indiquent ce qui a changé, pourquoi cela a changé et le solde résultant.</p>
                     </div>
                     <div class="actions"><button type="button" class="button" id="export-movements">Exporter au format CSV</button>
                     </div>
                 </div><noscript>
                    
                 </noscript>
+                
                 <section class="panel">
                     <div class="panel-head">
-                        <h2>Inventory ledger</h2>
+                        <h2>Registre d'inventaire</h2>
                     </div>
+
                     <div class="toolbar">
-                        <div class="field grow"><label for="movement-search">Search ledger</label><input type="search"
-                                id="movement-search" placeholder="Produit, Type, quantite ..."></div>
-                        <div class="field"><label for="movement-type">Movement type</label><select id="movement-type">
-                                <option>All movements</option>
-                                <option>Opening</option>
-                                <option>Receipt</option>
-                                <option>Issue</option>
-                                <option>Count correction</option>
-                            </select></div>
+                        <div class="field grow">
+                            <label for="movement-search">Rechercher un mouvement</label>
+                            <input
+                                type="search"
+                                id="movement-search"
+                                placeholder="Produit, type, quantité, référence..."
+                            >
+                        </div>
+
+                        <div class="field">
+                            <label for="movement-type">Type de mouvement</label>
+                            <select id="movement-type">
+                                <option value="">Tous les mouvements</option>
+                                <option value="entree">Entrées</option>
+                                <option value="sortie">Sorties</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="table-scroll" tabindex="0" role="region" aria-label="Inventory movement audit ledger">
+
+                    <div class="table-scroll" tabindex="0">
                         <table>
-                            <caption>Inventory movement audit ledger</caption>
                             <thead>
                                 <tr>
-                                    <th scope="col">When</th>
-                                    <th scope="col">Product</th>
-                                    <th scope="col">Type</th>
-                                    <th scope="col">Quantity</th>
-                                    <th scope="col">Balance</th>
-                                    <th scope="col">Reference</th>
+                                    <th>Référence</th>
+                                    <th>Produit</th>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Quantité</th>
+                                    <th>Reste</th>
                                 </tr>
                             </thead>
-                            <tbody id="movement-rows"></tbody>
+
+                            <tbody id="movement-rows">
+                                <tr>
+                                    <td colspan="6">Chargement...</td>
+                                </tr>
+                            </tbody>
                         </table>
                     </div>
+
+                    <div class="table-foot">
+                        <span id="movement-count">0 mouvement</span>
+
+                        <div class="actions">
+                            <button type="button" class="button" id="movement-prev">
+                                Précédent
+                            </button>
+
+                            <button type="button" class="button" id="movement-next">
+                                Suivant
+                            </button>
+                        </div>
+                    </div>
                 </section>
+
             </main>
             <footer class="footer">
                 
@@ -118,7 +147,7 @@
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <script src="js/vendor/bootstrap.bundle.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/mouvements.js"></script>
 </body>
 
 </html>

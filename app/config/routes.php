@@ -86,6 +86,16 @@ $router->group('', function(Router $router) {
 		[MouvementController::class, 'showMouvement']
 	);
 
+	$router->get(
+		'/api/mouvements',
+		[MouvementController::class, 'listMouvements']
+	);
+
+	$router->post(
+		'/api/mouvements',
+		[MouvementController::class, 'enregistrerMouvement']
+	);
+
 }, [
     SecurityHeadersMiddleware::class,
     AuthMiddleware::class
