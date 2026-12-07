@@ -2,15 +2,22 @@
 
 namespace app\controllers;
 
+use app\models\PasswordReset;
+use app\models\Utilisateur;
 use flight\Engine;
 
 class AuthentificationController
 {
     protected Engine $app;
+    private Utilisateur $utilisateurModel;
+    private PasswordReset $passwordResetModel;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
+        $db = $app->db();
+        $this->utilisateurModel = new Utilisateur($db);
+        $this->passwordResetModel = new PasswordReset($db);
     }
 
     public function index(): void
@@ -67,53 +74,17 @@ class AuthentificationController
         }
 
         $email = trim($email);
-        $stmt = $this->app->db()->prepare(
-            'SELECT id FROM utilisateurs
-             WHERE email = :email AND actif = 1 AND deleted_at IS NULL
-             LIMIT 1'
-        );
-        $stmt->execute([':email' => $email]);
-        $user = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if ($user) {
-            $db = $this->app->db();
+        if ($this->utilisateurModel->hasActiveEmail($email)) {
             $now = gmdate('Y-m-d H:i:s');
             $rateLimitThreshold = gmdate('Y-m-d H:i:s', time() - 60);
-            $recentRequest = $db->prepare(
-                'SELECT 1 FROM password_resets
-                 WHERE email = :email AND created_at >= :threshold
-                 LIMIT 1'
-            );
-            $recentRequest->execute([
-                ':email' => $email,
-                ':threshold' => $rateLimitThreshold,
-            ]);
-
-            if (!$recentRequest->fetchColumn()) {
+            if (!$this->passwordResetModel->hasRecentRequest($email, $rateLimitThreshold)) {
                 $token = bin2hex(random_bytes(32));
-                $tokenHash = hash('sha256', $token);
                 $expiresAt = gmdate('Y-m-d H:i:s', time() + 3600);
 
-                $db->beginTransaction();
-                $delete = $db->prepare('DELETE FROM password_resets WHERE email = :email');
-                $delete->execute([':email' => $email]);
-                $insert = $db->prepare(
-                    'INSERT INTO password_resets (email, token_hash, expires_at, created_at)
-                     VALUES (:email, :token_hash, :expires_at, :created_at)'
-                );
-                $insert->execute([
-                    ':email' => $email,
-                    ':token_hash' => $tokenHash,
-                    ':expires_at' => $expiresAt,
-                    ':created_at' => $now,
-                ]);
-                $db->commit();
+                $this->passwordResetModel->replaceForEmail($email, $token, $expiresAt, $now);
 
                 if (!$this->sendPasswordResetEmail($email, $token)) {
-                    $deleteToken = $db->prepare(
-                        'DELETE FROM password_resets WHERE token_hash = :token_hash'
-                    );
-                    $deleteToken->execute([':token_hash' => $tokenHash]);
+                    $this->passwordResetModel->deleteByToken($token);
                 }
             }
         }
@@ -131,7 +102,7 @@ class AuthentificationController
         $this->app->response()->header('Referrer-Policy', 'no-referrer');
 
         $token = $_GET['token'] ?? '';
-        $validToken = is_string($token) && $this->findValidResetToken($token) !== null;
+        $validToken = is_string($token) && $this->passwordResetModel->getValidByToken($token) !== null;
 
         $this->app->render('reinitialiser_mot_de_passe', [
             'csrfToken' => $this->csrfToken(),
@@ -172,49 +143,30 @@ class AuthentificationController
             return;
         }
 
-        if (!is_string($token) || $this->findValidResetToken($token) === null) {
+        if (!is_string($token) || $this->passwordResetModel->getValidByToken($token) === null) {
             $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
             return;
         }
 
         $db = $this->app->db();
         $now = gmdate('Y-m-d H:i:s');
-        $tokenHash = hash('sha256', $token);
         $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
         $db->beginTransaction();
-        $reset = $this->findValidResetToken($token);
+        $reset = $this->passwordResetModel->getValidByToken($token);
         if ($reset === null) {
             $db->rollBack();
             $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
             return;
         }
 
-        $updateUser = $db->prepare(
-            'UPDATE utilisateurs SET mot_de_passe = :password, updated_at = :updated_at
-             WHERE email = :email AND actif = 1 AND deleted_at IS NULL'
-        );
-        $updateUser->execute([
-            ':password' => $passwordHash,
-            ':updated_at' => $now,
-            ':email' => $reset['email'],
-        ]);
-        if ($updateUser->rowCount() !== 1) {
+        if (!$this->utilisateurModel->updateActivePassword($reset['email'], $passwordHash, $now)) {
             $db->rollBack();
             $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
             return;
         }
 
-        $markUsed = $db->prepare(
-            'UPDATE password_resets SET used_at = :used_at
-             WHERE token_hash = :token_hash AND used_at IS NULL AND expires_at > :now'
-        );
-        $markUsed->execute([
-            ':used_at' => $now,
-            ':token_hash' => $tokenHash,
-            ':now' => $now,
-        ]);
-        if ($markUsed->rowCount() !== 1) {
+        if (!$this->passwordResetModel->markUsed($token, $now)) {
             $db->rollBack();
             $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
             return;
@@ -246,14 +198,7 @@ class AuthentificationController
             return;
         }
 
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, email, mot_de_passe, role
-             FROM utilisateurs
-             WHERE email = :email AND actif = 1 AND deleted_at IS NULL
-             LIMIT 1'
-        );
-        $stmt->execute([':email' => trim($email)]);
-        $user = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $user = $this->utilisateurModel->getLoginCredentials(trim($email));
 
         if (!$user || !password_verify($password, $user['mot_de_passe'])) {
             $this->redirectWithError('Adresse e-mail ou mot de passe incorrect.');
@@ -369,31 +314,12 @@ class AuthentificationController
 
     private function renderResetPassword(string $token, string $error): void
     {
-        $validToken = $token !== '' && $this->findValidResetToken($token) !== null;
+        $validToken = $token !== '' && $this->passwordResetModel->getValidByToken($token) !== null;
         $this->app->render('reinitialiser_mot_de_passe', [
             'csrfToken' => $this->csrfToken(),
             'token' => $validToken ? $token : null,
             'error' => $error,
         ]);
-    }
-
-    private function findValidResetToken(string $token): ?array
-    {
-        if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
-            return null;
-        }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT email FROM password_resets
-             WHERE token_hash = :token_hash AND used_at IS NULL AND expires_at > :now
-             LIMIT 1'
-        );
-        $stmt->execute([
-            ':token_hash' => hash('sha256', $token),
-            ':now' => gmdate('Y-m-d H:i:s'),
-        ]);
-
-        return $stmt->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
 
     private function sendPasswordResetEmail(string $email, string $token): bool

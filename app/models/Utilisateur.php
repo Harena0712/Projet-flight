@@ -175,6 +175,46 @@ class Utilisateur
         return $this->update($id, $fields);
     }
 
+    public function getLoginCredentials(string $email): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, email, mot_de_passe, role
+             FROM utilisateurs
+             WHERE email = :email AND actif = 1 AND deleted_at IS NULL
+             LIMIT 1'
+        );
+        $stmt->execute([':email' => $email]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function hasActiveEmail(string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT 1 FROM utilisateurs
+             WHERE email = :email AND actif = 1 AND deleted_at IS NULL
+             LIMIT 1'
+        );
+        $stmt->execute([':email' => $email]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function updateActivePassword(string $email, string $passwordHash, string $updatedAt): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs SET mot_de_passe = :password, updated_at = :updated_at
+             WHERE email = :email AND actif = 1 AND deleted_at IS NULL'
+        );
+        $stmt->execute([
+            ':password' => $passwordHash,
+            ':updated_at' => $updatedAt,
+            ':email' => $email,
+        ]);
+
+        return $stmt->rowCount() === 1;
+    }
+
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare('DELETE FROM utilisateurs WHERE id = :id');
