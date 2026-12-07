@@ -17,7 +17,6 @@ $headerInitials = $headerInitials !== '' ? $headerInitials : 'U';
 $breadcrumbLabels = [
     'dashboard' => 'Tableau de bord',
     'stock' => 'Stock',
-    'produits' => 'Gestion des produits',
     'mouvements' => 'Mouvements',
     'categories' => 'Catégories',
     'fournisseurs' => 'Fournisseurs',

@@ -5,7 +5,6 @@ use app\controllers\PagesAdminController;
 use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
-use app\controllers\ProduitsController;
 use app\controllers\ProfilController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
@@ -48,13 +47,6 @@ $router->group('', function(Router $router) {
     $router->get('/utilisateurs/@id:[0-9]+/modifier', [UtilisateursController::class, 'edit']);
     $router->post('/utilisateurs/@id:[0-9]+', [UtilisateursController::class, 'update']);
     $router->get('/utilisateurs/@id:[0-9]+', [UtilisateursController::class, 'show']);
-
-    $router->get('/produits', [ProduitsController::class, 'index']);
-    $router->get('/produits/nouveau', [ProduitsController::class, 'create']);
-    $router->post('/produits', [ProduitsController::class, 'store']);
-    $router->get('/produits/@id:[0-9]+/modifier', [ProduitsController::class, 'edit']);
-    $router->post('/produits/@id:[0-9]+/modifier', [ProduitsController::class, 'update']);
-    $router->get('/produits/@id:[0-9]+', [ProduitsController::class, 'show']);
 
     $router->get('/profil', [ProfilController::class, 'show']);
     $router->post('/profil/informations', [ProfilController::class, 'updateProfile']);
