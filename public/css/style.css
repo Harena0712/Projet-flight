@@ -1507,16 +1507,28 @@ dialog .close {
     gap: 10px;
     padding: 11px 13px;
     margin-top: 10px;
+    width: 100%;
 
+    background: transparent;
     color: #E0AA3D;
     text-decoration: none;
     font-size: 12px;
     font-weight: 600;
+    text-align: left;
 
     border-radius: 5px;
     border: 1px solid #E0AA3D40;
 
     transition: background .2s, color .2s;
+}
+
+.rail form {
+    margin: 0;
+}
+
+.rail .logout-link {
+    cursor: pointer;
+    font-family: inherit;
 }
 
 .logout-link svg {
@@ -1528,6 +1540,11 @@ dialog .close {
 .logout-link:hover {
     background: #E0AA3D;
     color: #03224C;
+}
+
+.rail,
+.rail * {
+    font-family: var(--body);
 }
 
 /* Mobile */

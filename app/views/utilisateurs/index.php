@@ -33,12 +33,14 @@ $lastResult = min($currentPage * $perPage, $totalUsers);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Utilisateurs - EasyStock</title>
+    <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="dashboard-page">
-    <div class="admin-layout">
-        <?php $activePage = 'utilisateurs'; include __DIR__ . '/../admin_sidebar.php'; ?>
-        <main class="admin-main">
+    <div class="shell">
+        <?php $activePage = 'utilisateurs'; include __DIR__ . '/../sidebar.php'; ?>
+        <div class="content">
+        <main class="main admin-main" id="main">
             <?php include __DIR__ . '/../breadcrumb.php'; ?>
             <div class="page-heading">
                 <div><p class="auth-eyebrow">Administration</p><h1>Gestion des utilisateurs</h1></div>
@@ -144,6 +146,7 @@ $lastResult = min($currentPage * $perPage, $totalUsers);
                 </div>
             </section>
         </main>
+        </div>
     </div>
 </body>
 </html>

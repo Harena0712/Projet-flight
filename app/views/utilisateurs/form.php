@@ -4,12 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> - EasyStock</title>
+    <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="dashboard-page">
-    <div class="admin-layout">
-        <?php $activePage = 'utilisateurs'; include __DIR__ . '/../admin_sidebar.php'; ?>
-        <main class="admin-main">
+    <div class="shell">
+        <?php $activePage = 'utilisateurs'; include __DIR__ . '/../sidebar.php'; ?>
+        <div class="content">
+        <main class="main admin-main" id="main">
             <?php include __DIR__ . '/../breadcrumb.php'; ?>
             <div class="page-heading"><div><p class="auth-eyebrow">Administration</p><h1><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h1></div></div>
             <?php if (!empty($error)): ?>
@@ -62,6 +64,7 @@
                 </form>
             </section>
         </main>
+        </div>
     </div>
 </body>
 </html>
