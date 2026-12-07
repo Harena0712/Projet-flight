@@ -31,39 +31,4 @@ $router->group('', function(Router $router) use ($app) {
 	$router->post('/utilisateurs/@id:[0-9]+', [ UtilisateursController::class, 'update' ]);
 	$router->get('/utilisateurs/@id:[0-9]+', [ UtilisateursController::class, 'show' ]);
 
-	// $router->get('/', function() use ($app) {
-	// 	$controller = new ApiExampleController(Flight::app());
-	// 	$produits = $controller->getAll();
-	// 	$app->render('accueil', ['produits' => $produits]);
-	// });
-
-	// $router->get('/', function() use ($app) {
-	// 	$controller = new ApiExampleController(Flight::app());
-	// 	$produits = $controller->getAll();
-	// 	$app->render('accueil', ['produits' => $produits]);
-	// });
-
-
-	
-	// $router->get('/produit/@id', function($id) use ($app) {
-	// 	$controller = new ApiExampleController(Flight::app());
-	// 	$produit = $controller->getById($id);
-	// 	$app->render('produit', ['produit' => $produit]);
-	// });
-	
-	// // $router->get('/', function() use ($app) {
-	// // 	$app->render('welcome', [ 'message' => 'You are gonna do great things!' ]);
-	// // });
-
-	// $router->get('/hello-world/@name', function($name) {
-	// 	echo '<h1>Hello world! Oh hey '.$name.'!</h1>';
-	// });
-
-	// $router->group('/api', function() use ($router) {
-	// 	$router->get('/produits', [ ApiExampleController::class, 'getAll' ]);
-	// 	$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
-	// 	$router->get('/users/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
-	// 	$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
-	// });
-	
 }, [ SecurityHeadersMiddleware::class ]);
