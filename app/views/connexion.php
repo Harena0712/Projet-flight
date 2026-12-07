@@ -34,12 +34,20 @@
 
         <section class="auth-form-panel">
             <div class="auth-form-wrap">
+                <nav class="breadcrumb auth-breadcrumb" aria-label="Fil d’Ariane">
+                    <a href="/connexion">Accueil</a><span aria-hidden="true">/</span><span aria-current="page">Connexion</span>
+                </nav>
                 <h2>Connexion</h2>
                 <p class="auth-form-subtitle">Entrez vos identifiants pour accéder au tableau de bord</p>
 
                 <?php if (!empty($error)): ?>
                     <p class="auth-error" role="alert">
                         <?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                <?php endif; ?>
+                <?php if (!empty($notice)): ?>
+                    <p class="auth-success" role="status">
+                        <?= htmlspecialchars((string) $notice, ENT_QUOTES, 'UTF-8') ?>
                     </p>
                 <?php endif; ?>
 
@@ -69,6 +77,7 @@
                     <button type="submit">Se connecter</button>
                 </form>
 
+                <a class="auth-secondary-link" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
                 <p class="auth-note">Accès réservé aux utilisateurs autorisés</p>
             </div>
         </section>

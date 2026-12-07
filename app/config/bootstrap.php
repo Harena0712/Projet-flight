@@ -22,6 +22,7 @@ $app = Flight::app();
  * will be returned by the require statement where you can assign it to a var.
  */
 $config = require('config.php');
+$app->set('app.config', $config);
 
 /*
  * Load the services file.

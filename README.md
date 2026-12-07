@@ -42,6 +42,14 @@ This is what the config file is for. If you need to save sensitive credentials, 
 
 ## Running the Application
 
+### Réinitialisation du mot de passe
+
+Le formulaire « Mot de passe oublié » envoie un lien à usage unique, valable une heure. Configurez
+`password_reset.base_url` avec l'URL HTTPS publique de l'application et
+`password_reset.from_email` avec une adresse autorisée par votre serveur de messagerie. PHP doit
+également être configuré pour envoyer des e-mails avec `mail()`; en production, utilisez un
+transport de messagerie fiable et configurez SPF/DKIM pour le domaine expéditeur.
+
 ### No Dependency Setup
 
 To run the application in development, you can run these commands 
