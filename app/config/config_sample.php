@@ -76,6 +76,12 @@ return [
 		// 'file_path' => __DIR__ . $ds . '..' . $ds . 'database.sqlite', // Path to SQLite file
 	],
 
+	// Configure an absolute application URL and a sender accepted by your mail server.
+	'password_reset' => [
+		'base_url' => 'https://your-domain.example',
+		'from_email' => 'no-reply@your-domain.example',
+	],
+
 	// Google OAuth Credentials
 	// 'google_oauth' => [
 	//     'client_id'     => 'your_client_id',     // Google API client ID

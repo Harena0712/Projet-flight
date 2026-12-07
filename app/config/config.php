@@ -76,6 +76,11 @@ return [
 		// 'file_path' => __DIR__ . $ds . '..' . $ds . 'database.sqlite', // Path to SQLite file
 	],
 
+	'password_reset' => [
+		'base_url' => 'http://localhost:8000',
+		'from_email' => 'no-reply@localhost',
+	],
+
 	// Google OAuth Credentials
 	// 'google_oauth' => [
 	//     'client_id'     => 'your_client_id',     // Google API client ID

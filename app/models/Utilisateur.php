@@ -42,6 +42,139 @@ class Utilisateur
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getPaginatedUsers(
+        string $search,
+        string $role,
+        string $status,
+        string $sort,
+        string $direction,
+        int $page,
+        int $perPage
+    ): array {
+        $sortOptions = [
+            'nom' => 'nom',
+            'email' => 'email',
+            'role' => 'role',
+            'actif' => 'actif',
+            'created_at' => 'created_at',
+        ];
+        if (!isset($sortOptions[$sort]) || !in_array($direction, ['asc', 'desc'], true)) {
+            throw new \InvalidArgumentException('Critère ou sens de tri invalide.');
+        }
+        if ($page < 1 || $perPage < 1) {
+            throw new \InvalidArgumentException('La page et le nombre de résultats doivent être positifs.');
+        }
+
+        $conditions = ['deleted_at IS NULL'];
+        $params = [];
+        if ($search !== '') {
+            $conditions[] = '(nom LIKE :search_nom OR prenom LIKE :search_prenom OR email LIKE :search_email)';
+            $params[':search_nom'] = '%' . $search . '%';
+            $params[':search_prenom'] = '%' . $search . '%';
+            $params[':search_email'] = '%' . $search . '%';
+        }
+        if ($role !== '') {
+            $conditions[] = 'role = :role';
+            $params[':role'] = $role;
+        }
+        if ($status !== '') {
+            $conditions[] = 'actif = :actif';
+            $params[':actif'] = $status === 'active' ? 1 : 0;
+        }
+        $where = implode(' AND ', $conditions);
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM utilisateurs WHERE ' . $where);
+        foreach ($params as $name => $value) {
+            $count->bindValue($name, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $count->execute();
+        $totalUsers = (int) $count->fetchColumn();
+        $totalPages = max(1, (int) ceil($totalUsers / $perPage));
+        $page = min($page, $totalPages);
+
+        $query = $this->db->prepare(
+            'SELECT id, nom, prenom, email, role, actif, created_at
+             FROM utilisateurs WHERE ' . $where
+            . ' ORDER BY ' . $sortOptions[$sort] . ' ' . strtoupper($direction) . ', id ASC
+             LIMIT :limit OFFSET :offset'
+        );
+        foreach ($params as $name => $value) {
+            $query->bindValue($name, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $query->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $query->bindValue(':offset', ($page - 1) * $perPage, PDO::PARAM_INT);
+        $query->execute();
+
+        return [
+            'users' => $query->fetchAll(PDO::FETCH_ASSOC),
+            'totalUsers' => $totalUsers,
+            'totalPages' => $totalPages,
+            'currentPage' => $page,
+        ];
+    }
+
+    public function getActiveById(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, nom, prenom, email, role, actif, langue, notifications_actives, created_at, updated_at
+             FROM utilisateurs WHERE id = :id AND deleted_at IS NULL LIMIT 1'
+        );
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function emailExists(string $email, ?int $exceptId = null): bool
+    {
+        $sql = 'SELECT id FROM utilisateurs WHERE email = :email';
+        $params = [':email' => $email];
+        if ($exceptId !== null) {
+            $sql .= ' AND id != :id';
+            $params[':id'] = $exceptId;
+        }
+        $stmt = $this->db->prepare($sql . ' LIMIT 1');
+        $stmt->execute($params);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function createAccount(array $data): bool
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        $stmt = $this->db->prepare(
+            'INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe, role, actif, created_at, updated_at)
+             VALUES (:nom, :prenom, :email, :mot_de_passe, :role, :actif, :created_at, :updated_at)'
+        );
+
+        return $stmt->execute([
+            ':nom' => $data['nom'],
+            ':prenom' => $data['prenom'],
+            ':email' => $data['email'],
+            ':mot_de_passe' => password_hash($data['password'], PASSWORD_DEFAULT),
+            ':role' => $data['role'],
+            ':actif' => (int) $data['actif'],
+            ':created_at' => $now,
+            ':updated_at' => $now,
+        ]);
+    }
+
+    public function updateAccount(int $id, array $data): bool
+    {
+        $fields = [
+            'nom' => $data['nom'],
+            'prenom' => $data['prenom'],
+            'email' => $data['email'],
+            'role' => $data['role'],
+            'actif' => (int) $data['actif'],
+            'updated_at' => gmdate('Y-m-d H:i:s'),
+        ];
+        if ($data['password'] !== '') {
+            $fields['mot_de_passe'] = password_hash($data['password'], PASSWORD_DEFAULT);
+        }
+
+        return $this->update($id, $fields);
+    }
+
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare('DELETE FROM utilisateurs WHERE id = :id');
