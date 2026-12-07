@@ -9,10 +9,10 @@
 </head>
 <body class="dashboard-page">
     <div class="shell">
-        <?php $activePage = 'utilisateurs'; include __DIR__ . '/../sidebar.php'; ?>
+        <?php $activePage = 'utilisateurs'; include __DIR__ . '/../partials/sidebar.php'; ?>
         <div class="content">
+        <?php include __DIR__ . '/../partials/header.php'; ?>
         <main class="main admin-main" id="main">
-            <?php include __DIR__ . '/../breadcrumb.php'; ?>
             <div class="page-heading"><div><p class="auth-eyebrow">Administration</p><h1><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h1></div></div>
             <?php if (!empty($error)): ?>
                 <p class="auth-error" role="alert"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></p>

@@ -47,7 +47,7 @@ class CategorieController{
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
 
-        $this->app->render('stock');
+        $this->app->render('admin/stock/index');
 
     }
 

@@ -124,6 +124,69 @@ class Utilisateur
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    public function getPasswordHashById(int $id): ?string
+    {
+        $stmt = $this->db->prepare(
+            'SELECT mot_de_passe FROM utilisateurs
+             WHERE id = :id AND actif = 1 AND deleted_at IS NULL
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => $id]);
+        $passwordHash = $stmt->fetchColumn();
+
+        return is_string($passwordHash) ? $passwordHash : null;
+    }
+
+    public function updateProfile(int $id, string $prenom, string $nom, string $email): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs
+             SET prenom = :prenom, nom = :nom, email = :email, updated_at = :updated_at
+             WHERE id = :id AND actif = 1 AND deleted_at IS NULL'
+        );
+
+        return $stmt->execute([
+            ':prenom' => $prenom,
+            ':nom' => $nom,
+            ':email' => $email,
+            ':updated_at' => gmdate('Y-m-d H:i:s'),
+            ':id' => $id,
+        ]);
+    }
+
+    public function updatePreferences(int $id, string $langue, int $notificationsActives): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs
+             SET langue = :langue, notifications_actives = :notifications_actives, updated_at = :updated_at
+             WHERE id = :id AND actif = 1 AND deleted_at IS NULL'
+        );
+
+        return $stmt->execute([
+            ':langue' => $langue,
+            ':notifications_actives' => $notificationsActives,
+            ':updated_at' => gmdate('Y-m-d H:i:s'),
+            ':id' => $id,
+        ]);
+    }
+
+    public function updatePasswordById(int $id, string $passwordHash): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs
+             SET mot_de_passe = :mot_de_passe, updated_at = :updated_at
+             WHERE id = :id AND actif = 1 AND deleted_at IS NULL'
+        );
+
+        $stmt->execute([
+            ':mot_de_passe' => $passwordHash,
+            ':updated_at' => gmdate('Y-m-d H:i:s'),
+            ':id' => $id,
+        ]);
+
+        return $stmt->rowCount() === 1;
+    }
+
     public function emailExists(string $email, ?int $exceptId = null): bool
     {
         $sql = 'SELECT id FROM utilisateurs WHERE email = :email';
@@ -178,7 +241,7 @@ class Utilisateur
     public function getLoginCredentials(string $email): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, email, mot_de_passe, role
+            'SELECT id, prenom, nom, email, mot_de_passe, role
              FROM utilisateurs
              WHERE email = :email AND actif = 1 AND deleted_at IS NULL
              LIMIT 1'

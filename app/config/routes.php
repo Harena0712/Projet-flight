@@ -1,9 +1,12 @@
 <?php
 
 use app\controllers\AuthentificationController;
+use app\controllers\PagesAdminController;
 use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
+use app\controllers\ProduitsController;
+use app\controllers\ProfilController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
 use flight\Engine;
@@ -16,36 +19,13 @@ use flight\net\Router;
 
 // Routes publiques
 $router->group('', function(Router $router) {
-
-    $router->get('/', [
-        AuthentificationController::class,
-        'showLogin'
-    ]);
-
-    $router->get('/connexion', [
-        AuthentificationController::class,
-        'showLogin'
-    ]);
-
-    $router->post('/connexion', [
-        AuthentificationController::class,
-        'login'
-    ]);
-
-	$router->get('/', [ AuthentificationController::class, 'index' ]);
-	$router->get('/connexion', [ AuthentificationController::class, 'showLogin' ]);
-	$router->post('/connexion', [ AuthentificationController::class, 'login' ]);
-	$router->get('/mot-de-passe-oublie', [ AuthentificationController::class, 'showForgotPassword' ]);
-	$router->post('/mot-de-passe-oublie', [ AuthentificationController::class, 'requestPasswordReset' ]);
-	$router->get('/reinitialiser-mot-de-passe', [ AuthentificationController::class, 'showResetPassword' ]);
-	$router->post('/reinitialiser-mot-de-passe', [ AuthentificationController::class, 'resetPassword' ]);
-	$router->get('/dashboard', [ AuthentificationController::class, 'dashboard' ]);
-	$router->get('/utilisateurs', [ UtilisateursController::class, 'index' ]);
-	$router->get('/utilisateurs/nouveau', [ UtilisateursController::class, 'create' ]);
-	$router->post('/utilisateurs', [ UtilisateursController::class, 'store' ]);
-	$router->get('/utilisateurs/@id:[0-9]+/modifier', [ UtilisateursController::class, 'edit' ]);
-	$router->post('/utilisateurs/@id:[0-9]+', [ UtilisateursController::class, 'update' ]);
-	$router->get('/utilisateurs/@id:[0-9]+', [ UtilisateursController::class, 'show' ]);
+    $router->get('/', [AuthentificationController::class, 'showLogin']);
+    $router->get('/connexion', [AuthentificationController::class, 'showLogin']);
+    $router->post('/connexion', [AuthentificationController::class, 'login']);
+    $router->get('/mot-de-passe-oublie', [AuthentificationController::class, 'showForgotPassword']);
+    $router->post('/mot-de-passe-oublie', [AuthentificationController::class, 'requestPasswordReset']);
+    $router->get('/reinitialiser-mot-de-passe', [AuthentificationController::class, 'showResetPassword']);
+    $router->post('/reinitialiser-mot-de-passe', [AuthentificationController::class, 'resetPassword']);
 
 }, [SecurityHeadersMiddleware::class]);
 
@@ -61,6 +41,25 @@ $router->group('', function(Router $router) {
         CategorieController::class,
         'showCategories'
     ]);
+
+    $router->get('/utilisateurs', [UtilisateursController::class, 'index']);
+    $router->get('/utilisateurs/nouveau', [UtilisateursController::class, 'create']);
+    $router->post('/utilisateurs', [UtilisateursController::class, 'store']);
+    $router->get('/utilisateurs/@id:[0-9]+/modifier', [UtilisateursController::class, 'edit']);
+    $router->post('/utilisateurs/@id:[0-9]+', [UtilisateursController::class, 'update']);
+    $router->get('/utilisateurs/@id:[0-9]+', [UtilisateursController::class, 'show']);
+
+    $router->get('/produits', [ProduitsController::class, 'index']);
+    $router->get('/produits/nouveau', [ProduitsController::class, 'create']);
+    $router->post('/produits', [ProduitsController::class, 'store']);
+    $router->get('/produits/@id:[0-9]+/modifier', [ProduitsController::class, 'edit']);
+    $router->post('/produits/@id:[0-9]+/modifier', [ProduitsController::class, 'update']);
+    $router->get('/produits/@id:[0-9]+', [ProduitsController::class, 'show']);
+
+    $router->get('/profil', [ProfilController::class, 'show']);
+    $router->post('/profil/informations', [ProfilController::class, 'updateProfile']);
+    $router->post('/profil/parametres', [ProfilController::class, 'updatePreferences']);
+    $router->post('/profil/mot-de-passe', [ProfilController::class, 'changePassword']);
 
     $router->post('/logout', [
         AuthentificationController::class,
@@ -92,11 +91,6 @@ $router->group('', function(Router $router) {
 		'deleteProduit'
 	]);
 
-	$router->post(
-		'/api/mouvements',
-		[CategorieController::class, 'enregistrerMouvement']
-	);
-
 	$router->get(
 		'/mouvements',
 		[MouvementController::class, 'showMouvement']
@@ -117,38 +111,20 @@ $router->group('', function(Router $router) {
     AuthMiddleware::class
 ]);
 
-	// $router->get('/', function() use ($app) {
-	// 	$controller = new ApiExampleController(Flight::app());
-	// 	$produits = $controller->getAll();
-	// 	$app->render('accueil', ['produits' => $produits]);
-	// });
-
-	// $router->get('/', function() use ($app) {
-	// 	$controller = new ApiExampleController(Flight::app());
-	// 	$produits = $controller->getAll();
-	// 	$app->render('accueil', ['produits' => $produits]);
-	// });
-
-
-	
-	// $router->get('/produit/@id', function($id) use ($app) {
-	// 	$controller = new ApiExampleController(Flight::app());
-	// 	$produit = $controller->getById($id);
-	// 	$app->render('produit', ['produit' => $produit]);
-	// });
-	
-	// // $router->get('/', function() use ($app) {
-	// // 	$app->render('welcome', [ 'message' => 'You are gonna do great things!' ]);
-	// // });
-
-	// $router->get('/hello-world/@name', function($name) {
-	// 	echo '<h1>Hello world! Oh hey '.$name.'!</h1>';
-	// });
-
-	// $router->group('/api', function() use ($router) {
-	// 	$router->get('/produits', [ ApiExampleController::class, 'getAll' ]);
-	// 	$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
-	// 	$router->get('/users/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
-	// 	$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
-	// });
-	
+$placeholderPages = [
+    'categories',
+    'fournisseurs',
+    'commandes',
+    'corbeille',
+    'historique',
+];
+$router->group('', function(Router $router) use ($app, $placeholderPages) {
+    foreach ($placeholderPages as $page) {
+        $router->get('/' . $page, function() use ($app, $page): void {
+            (new PagesAdminController($app))->show($page);
+        });
+    }
+}, [
+    SecurityHeadersMiddleware::class,
+    AuthMiddleware::class
+]);

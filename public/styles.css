@@ -887,6 +887,17 @@ footer {
     width: 100%;
 }
 
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.profile-password {
+    margin-top: 20px;
+}
+
 .user-form-heading {
     margin-bottom: 24px;
     padding-bottom: 18px;
@@ -928,7 +939,8 @@ footer {
 }
 
 .user-form input,
-.user-form select {
+.user-form select,
+.user-form textarea {
     width: 100%;
     min-height: 44px;
     padding: 0 12px;
@@ -940,7 +952,8 @@ footer {
 }
 
 .user-form input:focus,
-.user-form select:focus {
+.user-form select:focus,
+.user-form textarea:focus {
     border-color: #E0AA3D;
     outline: 3px solid rgba(224, 170, 61, 0.18);
     box-shadow: 0 0 0 1px #E0AA3D;
@@ -961,6 +974,10 @@ footer {
 }
 
 @media (max-width: 760px) {
+    .profile-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     .auth-layout {
         grid-template-columns: 1fr;
     }

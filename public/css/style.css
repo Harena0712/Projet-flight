@@ -107,6 +107,10 @@ button:disabled {
     min-height: 100vh
 }
 
+.shell.public-error-shell {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .rail {
     background: var(--rail);
     color: var(--rail-text);
@@ -114,10 +118,15 @@ button:disabled {
     display: flex;
     flex-direction: column;
     gap: 30px;
-
-    position: relative;
-    height: auto;
-    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff55 transparent;
 }
 
 .brand {
@@ -247,23 +256,68 @@ button:disabled {
 
 .topbar {
     display: flex;
+    position: static;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 14px;
     padding: 17px 34px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
-    font-size: 12px
+    font-size: 12px;
+    width: auto;
+    z-index: auto
 }
 
 .topbar .trail {
+    flex: 1 1 auto;
+    min-width: 0;
     color: var(--muted)
+}
+
+.topbar .trail .breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px
+}
+
+.topbar .trail .breadcrumb a {
+    color: inherit;
+    text-decoration: none
+}
+
+.topbar .trail .breadcrumb a:hover {
+    color: var(--ink);
+    text-decoration: underline
+}
+
+.topbar .trail .breadcrumb [aria-current="page"] {
+    color: var(--ink);
+    font-weight: 650
 }
 
 .top-actions {
     display: flex;
     align-items: center;
-    gap: 14px
+    gap: 14px;
+    flex: 0 1 auto;
+    min-width: 0
+}
+
+.header-identity {
+    max-width: min(38vw, 420px);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    white-space: normal
+}
+
+.header-login {
+    color: var(--ink);
+    text-decoration: none
 }
 
 .avatar {
@@ -282,7 +336,8 @@ button:disabled {
     border: 0;
     background: transparent;
     color: var(--muted);
-    padding: 4px
+    padding: 4px;
+    white-space: nowrap
 }
 
 .demo-label {
@@ -1205,16 +1260,56 @@ dialog .close {
 }
 
 .dark:root {
-    --ink: #03224C;
-    --muted: #64748b;
-    --paper: #ffffff;
-    --surface: #ffffff;
-    --line: #e2e7ee;
+    --ink: #e7edf5;
+    --muted: #a9b5c5;
+    --paper: #101923;
+    --surface: #182434;
+    --line: #2b3a4e;
     --accent: #E0AA3D;
-    --accent-soft: #fff4d9;
-    --rail: #03224C;
+    --accent-soft: #332b1b;
+    --rail: #08172a;
     --rail-text: #dce6f5;
-    --danger: #ffb3b8
+    --danger: #ffb3b8;
+    --success: #70d5a5
+}
+
+.dark .data-card {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink)
+}
+
+.dark .user-form-heading {
+    border-color: var(--line)
+}
+
+.dark .user-form-heading h2,
+.dark .user-form label {
+    color: var(--ink)
+}
+
+.dark .form-actions {
+    border-color: var(--line)
+}
+
+.dark .user-form input,
+.dark .user-form select,
+.dark .user-form textarea,
+.dark .users-toolbar input,
+.dark .users-toolbar select {
+    background: var(--paper);
+    border-color: var(--line);
+    color: var(--ink)
+}
+
+.dark .users-table th,
+.dark .users-table td {
+    border-color: var(--line);
+    color: var(--ink)
+}
+
+.dark .users-table th {
+    background: var(--accent-soft)
 }
 
 .dark .button.primary {
@@ -1320,6 +1415,8 @@ dialog .close {
     .rail {
         height: auto;
         position: static;
+        min-height: 0;
+        overflow: visible;
         padding: 14px 18px;
         gap: 15px
     }
@@ -1361,6 +1458,19 @@ dialog .close {
 
     .topbar {
         padding: 12px 16px
+    }
+
+    .topbar .trail {
+        flex-basis: 100%
+    }
+
+    .top-actions {
+        flex-basis: 100%;
+        justify-content: flex-end
+    }
+
+    .header-identity {
+        max-width: 100%
     }
 
     .topbar .demo-label {
