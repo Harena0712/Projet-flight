@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\AuthentificationController;
+use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -101,6 +102,23 @@ $router->group('', function(Router $router) {
     AuthMiddleware::class
 ]);
 
+	$router->get('/', [ AuthentificationController::class, 'index' ]);
+	$router->get('/connexion', [ AuthentificationController::class, 'showLogin' ]);
+	$router->post('/connexion', [ AuthentificationController::class, 'login' ]);
+	$router->get('/mot-de-passe-oublie', [ AuthentificationController::class, 'showForgotPassword' ]);
+	$router->post('/mot-de-passe-oublie', [ AuthentificationController::class, 'requestPasswordReset' ]);
+	$router->get('/reinitialiser-mot-de-passe', [ AuthentificationController::class, 'showResetPassword' ]);
+	$router->post('/reinitialiser-mot-de-passe', [ AuthentificationController::class, 'resetPassword' ]);
+	$router->get('/dashboard', [ AuthentificationController::class, 'dashboard' ]);
+	$router->post('/deconnexion', [ AuthentificationController::class, 'logout' ]);
+	$router->get('/utilisateurs', [ UtilisateursController::class, 'index' ]);
+	$router->get('/utilisateurs/nouveau', [ UtilisateursController::class, 'create' ]);
+	$router->post('/utilisateurs', [ UtilisateursController::class, 'store' ]);
+	$router->get('/utilisateurs/@id:[0-9]+/modifier', [ UtilisateursController::class, 'edit' ]);
+	$router->post('/utilisateurs/@id:[0-9]+', [ UtilisateursController::class, 'update' ]);
+	$router->get('/utilisateurs/@id:[0-9]+', [ UtilisateursController::class, 'show' ]);
+
+}, [ SecurityHeadersMiddleware::class ]);
 
 	// $router->get('/', function() use ($app) {
 	// 	$controller = new ApiExampleController(Flight::app());
