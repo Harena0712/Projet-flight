@@ -17,14 +17,9 @@
 <body data-app="stockroom" data-name="Stockroom" data-page="movements"><a class="skip-link" href="#main">Skip to main
         content</a>
     <div class="shell">
-        <?php $activePage = 'mouvements'; include __DIR__ . '/sidebar.php'; ?>
+        <?php $activePage = 'mouvements'; include __DIR__ . '/../partials/sidebar.php'; ?>
         <div class="content">
-            <header class="topbar"><span class="trail"><span aria-hidden="true"></span>
-                    </span>
-                <div class="top-actions"><button id="theme" type="button"
-                        aria-pressed="false">Mode sombre</button><span class="avatar" aria-label="Alex Rivera">AR</span>
-                </div>
-            </header>
+            <?php include __DIR__ . '/../partials/header.php'; ?>
             <main class="main" id="main">
                 <div class="page-head">
                     <div>

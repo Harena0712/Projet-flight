@@ -91,7 +91,7 @@ class UtilisateursController
             $perPage
         );
 
-        $this->render('utilisateurs/index', [
+        $this->render('admin/utilisateurs/index', [
             'users' => $pagination['users'],
             'search' => $search,
             'roleFilter' => $role,
@@ -162,7 +162,7 @@ class UtilisateursController
             return;
         }
 
-        $this->render('utilisateurs/show', [
+        $this->render('admin/utilisateurs/show', [
             'user' => $user,
             'notice' => $_SESSION['users_notice'] ?? null,
         ], [
@@ -265,7 +265,7 @@ class UtilisateursController
         array $breadcrumbs,
         ?int $userId = null
     ): void {
-        $this->render('utilisateurs/form', [
+        $this->render('admin/utilisateurs/form', [
             'user' => $user,
             'error' => $error,
             'title' => $title,
@@ -331,12 +331,10 @@ class UtilisateursController
     private function notFound(): void
     {
         $this->app->response()->status(404);
-        $this->app->render('utilisateurs/not_found', [
+        $this->app->render('admin/404/index', [
+            'isAuthenticated' => true,
+            'message' => 'Cet utilisateur n’existe pas ou a été supprimé.',
             'csrfToken' => $this->csrfToken(),
-            'breadcrumbs' => [
-                ['label' => 'Utilisateurs', 'url' => '/utilisateurs'],
-                ['label' => 'Utilisateur introuvable'],
-            ],
         ]);
     }
 

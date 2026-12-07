@@ -53,6 +53,22 @@ $router = $app->router();
  */
 require('routes.php');
 
+$app->map('notFound', function () use ($app): void {
+	if (session_status() === PHP_SESSION_NONE) {
+		session_start();
+	}
+
+	$isAuthenticated = isset($_SESSION['auth_user']['id']);
+	if ($isAuthenticated && !isset($_SESSION['csrf_token'])) {
+		$_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+	}
+
+	$app->response()->status(404);
+	$app->render('admin/404/index', [
+		'isAuthenticated' => $isAuthenticated,
+	]);
+});
+
 // At this point, your app should have all the instructions it needs and it'll
 // "start" processing everything. This is where the magic happens.
 $app->start();

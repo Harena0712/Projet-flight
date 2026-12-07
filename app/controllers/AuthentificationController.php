@@ -208,6 +208,8 @@ class AuthentificationController
         session_regenerate_id(true);
         $_SESSION['auth_user'] = [
             'id' => (int) $user['id'],
+            'prenom' => $user['prenom'],
+            'nom' => $user['nom'],
             'email' => $user['email'],
             'role' => $user['role'],
         ];
@@ -228,7 +230,7 @@ class AuthentificationController
         $error = $_SESSION['auth_error'] ?? null;
         unset($_SESSION['auth_error']);
 
-        $this->app->render('dashboard', [
+        $this->app->render('admin/tableau_de_bord/index', [
             'csrfToken' => $this->csrfToken(),
             'email' => $_SESSION['auth_user']['email'] ?? '',
             'role' => $_SESSION['auth_user']['role'] ?? '',
