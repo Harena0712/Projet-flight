@@ -22,13 +22,6 @@
                 </svg>
                 <span>Stock</span>
             </a>
-            <a href="/produits" <?= ($activePage ?? '') === 'produits' ? 'aria-current="page"' : '' ?>>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                    <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z" />
-                    <path d="m3.3 7 8.7 5 8.7-5M12 12v10M8 4.3l8.7 5" />
-                </svg>
-                <span>Gestion des produits</span>
-            </a>
             <?php if ($isAdmin): ?>
                 <a href="/categories" <?= ($activePage ?? '') === 'categories' ? 'aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
@@ -48,13 +41,6 @@
                 <span>Mouvements</span>
             </a>
             <?php if ($isAdmin): ?>
-                <a href="/fournisseurs" <?= ($activePage ?? '') === 'fournisseurs' ? 'aria-current="page"' : '' ?>>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 22v-3a8 8 0 0 1 16 0v3" />
-                    </svg>
-                    <span>Fournisseurs</span>
-                </a>
                 <a href="/commandes" <?= ($activePage ?? '') === 'commandes' ? 'aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                         <path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1" />
@@ -88,13 +74,6 @@
                     <span>Mon profil</span>
                 </a>
             <?php else: ?>
-                <a href="/fournisseurs" <?= ($activePage ?? '') === 'fournisseurs' ? 'aria-current="page"' : '' ?>>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 22v-3a8 8 0 0 1 16 0v3" />
-                    </svg>
-                    <span>Fournisseurs</span>
-                </a>
                 <a href="/profil" <?= ($activePage ?? '') === 'profil' ? 'aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                         <circle cx="12" cy="8" r="4" />
