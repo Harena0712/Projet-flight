@@ -6,6 +6,7 @@ use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
 use app\controllers\HistoriqueController;
+use app\controllers\DashboardController;
 use app\controllers\ProfilController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
@@ -37,6 +38,11 @@ $router->group('', function(Router $router) {
         'dashboard'
     ]);
     $router->get('/historique', [HistoriqueController::class, 'index']);
+
+    $router->get('/api/dashboard', [
+        AuthentificationController::class,
+        'getDashboardData'
+    ]);
 
     $router->get('/stock', [
         CategorieController::class,
@@ -95,6 +101,29 @@ $router->group('', function(Router $router) {
 		'deleteProduit'
 	]);
 
+
+    // Corbeille : page et API
+    $router->get('/corbeille', [
+        CategorieController::class,
+        'showCorbeille'
+    ]);
+
+    $router->get('/api/corbeille', [
+        CategorieController::class,
+        'listCorbeille'
+    ]);
+
+    $router->post('/api/corbeille/restaurer', [
+        CategorieController::class,
+        'restaurerProduit'
+    ]);
+
+    $router->post('/api/corbeille/supprimer-definitivement', [
+        CategorieController::class,
+        'supprimerDefinitivementProduit'
+    ]);
+
+
 	$router->get(
 		'/mouvements',
 		[MouvementController::class, 'showMouvement']
@@ -110,6 +139,8 @@ $router->group('', function(Router $router) {
 		[MouvementController::class, 'enregistrerMouvement']
 	);
 
+    
+
 }, [
     SecurityHeadersMiddleware::class,
     AuthMiddleware::class
@@ -117,7 +148,6 @@ $router->group('', function(Router $router) {
 
 $placeholderPages = [
     'fournisseurs',
-    'corbeille',
 ];
 $router->group('', function(Router $router) use ($app, $placeholderPages) {
     foreach ($placeholderPages as $page) {

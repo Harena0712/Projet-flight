@@ -6,6 +6,8 @@ use app\models\PasswordReset;
 use app\models\Utilisateur;
 use flight\Engine;
 
+use PDO;
+
 class AuthentificationController
 {
     protected Engine $app;
@@ -278,6 +280,145 @@ class AuthentificationController
             'role' => $_SESSION['auth_user']['role'] ?? '',
             'error' => $error,
         ]);
+    }
+
+    public function getDashboardData(): void
+    {
+        $this->startSession();
+
+        header('Content-Type: application/json; charset=utf-8');
+
+        if (!isset($_SESSION['auth_user']['id'])) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Authentification requise.'
+            ]);
+            return;
+        }
+
+        try {
+            $db = $this->app->db();
+
+            // Statistiques générales
+            $sqlStats = "
+                SELECT
+                    COUNT(*) AS total_produits,
+                    COALESCE(SUM(quantite), 0) AS quantite_totale,
+                    SUM(CASE WHEN quantite = 0 THEN 1 ELSE 0 END) AS produits_rupture,
+                    SUM(
+                        CASE
+                            WHEN quantite > 0 AND quantite <= seuil_minimum
+                            THEN 1 ELSE 0
+                        END
+                    ) AS produits_faibles
+                FROM produits
+                WHERE deleted_at IS NULL
+            ";
+
+            $stats = $db->query($sqlStats)->fetch(PDO::FETCH_ASSOC);
+
+            // Produits à réapprovisionner
+            $sqlReapprovisionnement = "
+                SELECT id, nom, quantite, seuil_minimum
+                FROM produits
+                WHERE deleted_at IS NULL
+                AND quantite <= seuil_minimum
+                ORDER BY quantite ASC, nom ASC
+                LIMIT 8
+            ";
+
+            $reapprovisionnement = $db
+                ->query($sqlReapprovisionnement)
+                ->fetchAll(PDO::FETCH_ASSOC);
+
+            // Derniers mouvements
+            $sqlMouvements = "
+                SELECT
+                    m.id,
+                    m.type,
+                    m.quantite,
+                    m.date_mouvement,
+                    p.nom AS produit_nom,
+                    (
+                        p.quantite - COALESCE((
+                            SELECT SUM(
+                                CASE
+                                    WHEN futur.type = 'entree'
+                                    THEN futur.quantite
+                                    ELSE -futur.quantite
+                                END
+                            )
+                            FROM mouvements futur
+                            WHERE futur.produit_id = m.produit_id
+                            AND (
+                                futur.date_mouvement > m.date_mouvement
+                                OR (
+                                    futur.date_mouvement = m.date_mouvement
+                                    AND futur.id > m.id
+                                )
+                            )
+                        ), 0)
+                    ) AS reste
+                FROM mouvements m
+                INNER JOIN produits p ON p.id = m.produit_id
+                ORDER BY m.date_mouvement DESC, m.id DESC
+                LIMIT 5
+            ";
+
+            $mouvements = $db
+                ->query($sqlMouvements)
+                ->fetchAll(PDO::FETCH_ASSOC);
+
+
+            //categorie
+            $sqlStockParCategorie = "
+                SELECT
+                    c.id,
+                    c.nom,
+                    COUNT(p.id) AS nombre_produits,
+                    COALESCE(SUM(p.quantite), 0) AS quantite_totale
+                FROM categories c
+                LEFT JOIN produits p
+                    ON p.categorie_id = c.id
+                    AND p.deleted_at IS NULL
+                WHERE c.deleted_at IS NULL
+                GROUP BY c.id, c.nom
+                ORDER BY quantite_totale DESC, c.nom COLLATE NOCASE ASC
+            ";
+
+            $stockParCategorie = $db
+                ->query($sqlStockParCategorie)
+                ->fetchAll(PDO::FETCH_ASSOC);
+
+            echo json_encode([
+                'success' => true,
+
+                'stats' => [
+                    'total_produits' => (int) $stats['total_produits'],
+                    'quantite_totale' => (int) $stats['quantite_totale'],
+                    'produits_faibles' => (int) $stats['produits_faibles'],
+                    'produits_rupture' => (int) $stats['produits_rupture']
+                ],
+
+                'reapprovisionnement' => $reapprovisionnement,
+
+                'mouvements' => $mouvements,
+
+                'categories' => $stockParCategorie
+
+            ], JSON_UNESCAPED_UNICODE);
+
+        } catch (\Throwable $e) {
+            error_log('Erreur dashboard : ' . $e->getMessage());
+
+            http_response_code(500);
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'Impossible de charger les données du tableau de bord.'
+            ], JSON_UNESCAPED_UNICODE);
+        }
     }
 
     public function logout(): void
