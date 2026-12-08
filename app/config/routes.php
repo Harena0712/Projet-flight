@@ -5,6 +5,7 @@ use app\controllers\PagesAdminController;
 use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
+use app\controllers\HistoriqueController;
 use app\controllers\ProfilController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
@@ -35,6 +36,7 @@ $router->group('', function(Router $router) {
         AuthentificationController::class,
         'dashboard'
     ]);
+    $router->get('/historique', [HistoriqueController::class, 'index']);
 
     $router->get('/stock', [
         CategorieController::class,
@@ -116,7 +118,6 @@ $router->group('', function(Router $router) {
 $placeholderPages = [
     'fournisseurs',
     'corbeille',
-    'historique',
 ];
 $router->group('', function(Router $router) use ($app, $placeholderPages) {
     foreach ($placeholderPages as $page) {

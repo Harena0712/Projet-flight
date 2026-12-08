@@ -114,7 +114,7 @@ class PasswordReset
         }
 
         $stmt = $this->db->prepare(
-            'SELECT u.id, u.email
+            'SELECT u.id, u.prenom, u.nom, u.email, u.role
              FROM password_resets AS reset
              JOIN utilisateurs AS u ON u.id = reset.user_id
              WHERE reset.token_hash = :token_hash

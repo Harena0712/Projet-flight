@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\PasswordReset;
 use app\models\Utilisateur;
+use app\models\JournalActivite;
 use flight\Engine;
 
 class AuthentificationController
@@ -11,6 +12,7 @@ class AuthentificationController
     protected Engine $app;
     private Utilisateur $utilisateurModel;
     private PasswordReset $passwordResetModel;
+    private JournalActivite $journal;
 
     public function __construct(Engine $app)
     {
@@ -18,6 +20,7 @@ class AuthentificationController
         $db = $app->db();
         $this->utilisateurModel = new Utilisateur($db);
         $this->passwordResetModel = new PasswordReset($db);
+        $this->journal = new JournalActivite($db);
     }
 
     public function index(): void
@@ -199,6 +202,14 @@ class AuthentificationController
             $this->renderResetPassword($token);
             return;
         }
+        $this->journal->record(
+            'reinitialisation_mot_de_passe',
+            'utilisateur',
+            (int) $reset['id'],
+            'Mot de passe réinitialisé via le lien de récupération.',
+            $reset,
+            $now
+        );
         $db->commit();
 
         if ((int) ($_SESSION['auth_user']['id'] ?? 0) === (int) $reset['id']) {
@@ -247,6 +258,13 @@ class AuthentificationController
             'role' => $user['role'],
             'session_version' => (int) $user['session_version'],
         ];
+        $this->journal->record(
+            'connexion',
+            'session',
+            null,
+            'Connexion réussie.',
+            $user
+        );
         unset($_SESSION['auth_error'], $_SESSION['csrf_token']);
 
         $this->app->redirect('/dashboard');
@@ -287,6 +305,7 @@ class AuthentificationController
             return;
         }
 
+        $this->journal->record('deconnexion', 'session', null, 'Déconnexion.');
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {

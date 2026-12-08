@@ -82,9 +82,22 @@ class DemoSeeder extends Seeder
             'INSERT INTO mouvements (produit_id, utilisateur_id, type, quantite, commentaire, date_mouvement, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
+        $insActivity = $this->db->prepare(
+            'INSERT INTO journal_activites (
+                action, entity_type, entity_id, description,
+                utilisateur_id, utilisateur_nom, utilisateur_email, utilisateur_role, created_at
+            ) VALUES (
+                :action, :entity_type, :entity_id, :description,
+                :utilisateur_id, :utilisateur_nom, :utilisateur_email, :utilisateur_role, :created_at
+            )'
+        );
         $majStock = $this->db->prepare('UPDATE produits SET quantite = quantite + ?, updated_at = ? WHERE id = ?');
 
         $users   = [1, 2, 3]; // admin + employés actifs
+        $actors = [];
+        foreach ($this->db->query('SELECT id, prenom, nom, email, role FROM utilisateurs')->fetchAll(\PDO::FETCH_ASSOC) as $actor) {
+            $actors[(int) $actor['id']] = $actor;
+        }
         $depart  = strtotime('-60 days');
         $fmt     = fn(int $ts) => date('Y-m-d H:i:s', $ts);
         $comEnt  = ['Réapprovisionnement fournisseur', 'Livraison', 'Retour de service', 'Stock initial'];
@@ -125,6 +138,19 @@ class DemoSeeder extends Seeder
             foreach ($events as [$ts, $type, $q, $com]) {
                 $uid = $users[array_rand($users)];
                 $insMvt->execute([$pid, $uid, $type, $q, $com, $fmt($ts), $fmt($ts)]);
+                $movementId = (int) $this->db->lastInsertId();
+                $actor = $actors[$uid];
+                $insActivity->execute([
+                    ':action' => $type === 'entree' ? 'mouvement_entree' : 'mouvement_sortie',
+                    ':entity_type' => 'mouvement',
+                    ':entity_id' => $movementId,
+                    ':description' => ($type === 'entree' ? 'Entrée' : 'Sortie') . ' de ' . $q . ' unité(s) pour le produit « ' . $nom . ' » — ' . $com,
+                    ':utilisateur_id' => $uid,
+                    ':utilisateur_nom' => $actor['prenom'] . ' ' . $actor['nom'],
+                    ':utilisateur_email' => $actor['email'],
+                    ':utilisateur_role' => $actor['role'],
+                    ':created_at' => $fmt($ts),
+                ]);
                 $majStock->execute([$type === 'entree' ? $q : -$q, $fmt($ts), $pid]);
             }
         }
@@ -148,6 +174,30 @@ class DemoSeeder extends Seeder
         $this->insertBatch('journal_suppressions', [
             ['table_nom' => 'categories', 'element_id' => $catId,  'element_libelle' => 'Anciennes fournitures', 'action' => 'suppression', 'utilisateur_id' => 1, 'created_at' => $now],
             ['table_nom' => 'produits',   'element_id' => $prodId, 'element_libelle' => 'Télécopieur (fax)',     'action' => 'suppression', 'utilisateur_id' => 1, 'created_at' => $now],
+        ]);
+        $this->insertBatch('journal_activites', [
+            [
+                'action' => 'suppression',
+                'entity_type' => 'categories',
+                'entity_id' => $catId,
+                'description' => 'Catégorie « Anciennes fournitures » supprimée.',
+                'utilisateur_id' => 1,
+                'utilisateur_nom' => 'Rojo Rakoto',
+                'utilisateur_email' => 'admin@easystock.mg',
+                'utilisateur_role' => 'admin',
+                'created_at' => $now,
+            ],
+            [
+                'action' => 'suppression',
+                'entity_type' => 'produits',
+                'entity_id' => $prodId,
+                'description' => 'Produit « Télécopieur (fax) » supprimé.',
+                'utilisateur_id' => 1,
+                'utilisateur_nom' => 'Rojo Rakoto',
+                'utilisateur_email' => 'admin@easystock.mg',
+                'utilisateur_role' => 'admin',
+                'created_at' => $now,
+            ],
         ]);
     }
 
