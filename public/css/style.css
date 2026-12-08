@@ -2058,3 +2058,184 @@ dialog .close {
         justify-content: center;
     }
 }
+
+
+
+
+/* =========================================
+   CORBEILLE - EASYSTOCK
+========================================= */
+
+#trash-count {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #eef2f7;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Bouton actualiser */
+#refresh-trash {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid #dce3eb;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .2s;
+}
+
+#refresh-trash:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+#refresh-trash:active {
+    transform: scale(.97);
+}
+
+/* Tableau */
+#trash-table-body td {
+    padding: 15px 16px;
+    vertical-align: middle;
+}
+
+#trash-table-body td:first-child {
+    color: #1e293b;
+}
+
+#trash-table-body tr {
+    transition: background .2s;
+}
+
+#trash-table-body tr:hover {
+    background: #f8fafc;
+}
+
+/* Actions */
+.trash-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.trash-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.trash-restore {
+    color: #087443;
+    background: #e8f7ef;
+    border: 1px solid #b8e6cd;
+}
+
+.trash-restore:hover {
+    background: #d1f0df;
+    border-color: #72c99a;
+}
+
+.trash-delete {
+    color: #b42318;
+    background: #fff0ef;
+    border: 1px solid #f5c1bd;
+}
+
+.trash-delete:hover {
+    background: #ffe0dd;
+    border-color: #e99a94;
+}
+
+.trash-actions button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* Messages */
+#trash-message {
+    margin-top: 16px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+#trash-message:empty {
+    display: none;
+}
+
+#trash-message.message-success {
+    padding: 12px 15px;
+    color: #087443;
+    background: #e8f7ef;
+    border: 1px solid #b8e6cd;
+    border-radius: 8px;
+}
+
+#trash-message.message-error {
+    padding: 12px 15px;
+    color: #b42318;
+    background: #fff0ef;
+    border: 1px solid #f5c1bd;
+    border-radius: 8px;
+}
+
+/* Accessibilité */
+.trash-actions button:focus-visible,
+#refresh-trash:focus-visible {
+    outline: 3px solid rgba(23, 100, 84, .25);
+    outline-offset: 3px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #refresh-trash {
+        width: 100%;
+    }
+
+    .page-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .trash-actions {
+        min-width: 150px;
+    }
+
+    .trash-actions button {
+        flex: 1;
+    }
+
+    #trash-table-body td {
+        padding: 12px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .trash-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .trash-actions button {
+        width: 100%;
+    }
+}
