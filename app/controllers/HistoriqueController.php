@@ -18,8 +18,6 @@ class HistoriqueController
         'suppression_definitive' => 'Suppression définitive',
         'mouvement_entree' => 'Entrée de stock',
         'mouvement_sortie' => 'Sortie de stock',
-        'connexion' => 'Connexion',
-        'deconnexion' => 'Déconnexion',
         'changement_mot_de_passe' => 'Changement de mot de passe',
         'reinitialisation_mot_de_passe' => 'Réinitialisation du mot de passe',
         'preferences' => 'Paramètres',

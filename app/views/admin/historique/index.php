@@ -54,7 +54,7 @@ $roleLabels = ['admin' => 'Administrateur', 'employe' => 'Employé', 'systeme' =
                 <?php endif; ?>
 
                 <section class="data-card">
-                    <form class="users-toolbar" action="/historique" method="get">
+                    <form class="users-toolbar" action="/historique" method="get" data-history-filters>
                         <div class="users-search">
                             <label for="activity-search">Rechercher dans les actions</label>
                             <input id="activity-search" name="search" type="search"
@@ -73,13 +73,14 @@ $roleLabels = ['admin' => 'Administrateur', 'employe' => 'Employé', 'systeme' =
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <button class="button-primary users-filter-submit" type="submit">Filtrer</button>
-                        <?php if ($search !== '' || $actionFilter !== ''): ?>
-                            <a class="button-secondary" href="/historique">Effacer</a>
-                        <?php endif; ?>
+                        <button class="button-secondary" type="button" data-clear-history
+                            <?= $search === '' && $actionFilter === '' ? 'hidden' : '' ?>>Effacer</button>
                     </form>
 
-                    <div class="table-scroll">
+                    <p class="auth-error" role="alert" data-history-error hidden></p>
+
+                    <div data-history-results>
+                    <div class="table-scroll" data-history-table>
                         <table>
                             <thead>
                                 <tr>
@@ -121,7 +122,7 @@ $roleLabels = ['admin' => 'Administrateur', 'employe' => 'Employé', 'systeme' =
                         </table>
                     </div>
 
-                    <div class="users-pagination">
+                    <div class="users-pagination" data-history-pagination>
                         <div class="pagination-summary">
                             <strong>Page <?= $currentPage ?> sur <?= $totalPages ?></strong>
                             <span>Affichage de <?= $firstResult ?> à <?= $lastResult ?> sur <?= $totalActions ?> actions</span>
@@ -148,9 +149,11 @@ $roleLabels = ['admin' => 'Administrateur', 'employe' => 'Employé', 'systeme' =
                             <?php endif; ?>
                         </nav>
                     </div>
+                    </div>
                 </section>
             </main>
         </div>
     </div>
+    <script src="/js/historique.js" defer></script>
 </body>
 </html>

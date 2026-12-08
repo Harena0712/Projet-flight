@@ -58,7 +58,7 @@ class JournalActivite
             throw new \InvalidArgumentException('La page et la limite doivent être positives.');
         }
 
-        $conditions = [];
+        $conditions = ["action NOT IN ('connexion', 'deconnexion')"];
         $params = [];
         if ($action !== '') {
             $conditions[] = 'action = :action';

@@ -49,7 +49,7 @@ Le jeu de démonstration contient :
 - 2 produits en rupture et 4 produits sous leur seuil minimum
 - 5 notifications et des entrées dans les journaux d’activité et de suppressions
 
-La page **Historique** de l’administration liste les mouvements de stock, créations, modifications, suppressions, changements de paramètres, connexions et déconnexions, avec l’auteur et la date. La migration `009_CreateJournalActivites` importe les mouvements et suppressions déjà enregistrés; les autres modifications passées ne peuvent pas être reconstituées.
+La page **Historique** de l’administration liste les mouvements de stock, créations, modifications, suppressions et changements de paramètres, avec l’auteur et la date. Les connexions et déconnexions n’y sont pas enregistrées. La migration `009_CreateJournalActivites` importe les mouvements et suppressions déjà enregistrés; les autres modifications passées ne peuvent pas être reconstituées.
 
 ### Commandes de base de données
 

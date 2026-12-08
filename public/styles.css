@@ -661,6 +661,10 @@ footer {
     background: #fff;
 }
 
+[data-clear-history][hidden] {
+    display: none;
+}
+
 .table-scroll {
     overflow-x: auto;
 }
