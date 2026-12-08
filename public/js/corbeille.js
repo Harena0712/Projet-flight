@@ -5,17 +5,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const refreshButton = document.getElementById('refresh-trash');
     const message = document.getElementById('trash-message');
 
+    const searchInput = document.getElementById('trash-search');
+    const limitSelect = document.getElementById('trash-limit');
+    const prevButton = document.getElementById('trash-prev');
+    const nextButton = document.getElementById('trash-next');
+    const pageInfo = document.getElementById('trash-page-info');
+
     const csrfToken = document.querySelector(
         'meta[name="csrf-token"]'
     )?.content || '';
 
+    let currentPage = 1;
+    let currentLimit = Number(limitSelect.value) || 5;
+    let totalPages = 1;
+    let searchTimer = null;
+    let requeteEnCours = null;
+
     // Afficher un message
     function afficherMessage(texte, erreur = false) {
         message.textContent = texte;
-        message.className = erreur ? 'message-error' : 'message-success';
+        message.className = erreur
+            ? 'message-error'
+            : 'message-success';
     }
 
-    // Échapper les caractères HTML
+    // Échapper le HTML
     function echapper(texte) {
         const div = document.createElement('div');
         div.textContent = texte ?? '';
@@ -33,11 +47,15 @@ document.addEventListener('DOMContentLoaded', () => {
     function formaterDate(date) {
         if (!date) return 'Date inconnue';
 
-        const dateISO = String(date).replace(' ', 'T') + 'Z';
+        const valeur = String(date);
+        const dateISO = valeur.includes('T')
+            ? valeur
+            : valeur.replace(' ', 'T') + 'Z';
+
         const parsed = new Date(dateISO);
 
         if (Number.isNaN(parsed.getTime())) {
-            return date;
+            return valeur;
         }
 
         return new Intl.DateTimeFormat('fr-FR', {
@@ -48,19 +66,40 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Charger les produits supprimés
-    async function chargerCorbeille() {
+    async function chargerCorbeille(page = 1) {
+        currentPage = page;
+
+        // Annuler la précédente requête si elle existe
+        if (requeteEnCours) {
+            requeteEnCours.abort();
+        }
+
+        requeteEnCours = new AbortController();
+
         tableBody.innerHTML = `
             <tr>
                 <td colspan="6">Chargement des produits...</td>
             </tr>
         `;
 
-        trashCount.textContent = 'Chargement...';
-
         try {
-            const response = await fetch('/api/corbeille', {
+            const recherche = searchInput.value.trim();
+
+            const params = new URLSearchParams();
+
+            params.set('page', String(currentPage));
+            params.set('limit', String(currentLimit));
+            params.set('search', recherche);
+
+            const url = '/api/corbeille?' + params.toString();
+
+            console.log('Recherche corbeille :', recherche);
+            console.log('URL API :', url);
+
+            const response = await fetch(url, {
                 method: 'GET',
                 credentials: 'same-origin',
+                signal: requeteEnCours.signal,
                 headers: {
                     'Accept': 'application/json'
                 }
@@ -70,13 +109,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!response.ok || !resultat.success) {
                 throw new Error(
-                    resultat.message || 'Impossible de charger la corbeille.'
+                    resultat.message ||
+                    'Impossible de charger la corbeille.'
                 );
             }
 
+            // Afficher uniquement les résultats reçus
             afficherProduits(resultat.data || []);
 
+            const pagination = resultat.pagination;
+
+            currentPage = Number(pagination.page) || 1;
+            currentLimit = Number(pagination.limit) || 5;
+            totalPages = Number(pagination.totalPages) || 0;
+
+            trashCount.textContent =
+                `${pagination.total} produit(s) supprimé(s)`;
+
+            pageInfo.textContent =
+                `Page ${currentPage} / ${Math.max(totalPages, 1)}`;
+
+            prevButton.disabled = currentPage <= 1;
+
+            nextButton.disabled =
+                totalPages === 0 || currentPage >= totalPages;
+
+            afficherMessage('');
+
         } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+
             console.error('Erreur corbeille :', error);
 
             tableBody.innerHTML = `
@@ -88,42 +152,57 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
             trashCount.textContent = 'Erreur';
+            pageInfo.textContent = 'Page indisponible';
+
+            prevButton.disabled = true;
+            nextButton.disabled = true;
+
             afficherMessage(error.message, true);
+
+        } finally {
+            requeteEnCours = null;
         }
     }
 
-    // Afficher les produits
+    // Afficher les produits dans le tableau
     function afficherProduits(produits) {
-        trashCount.textContent = `${produits.length} produit(s)`;
+        tableBody.innerHTML = '';
 
-        if (produits.length === 0) {
+        if (!produits.length) {
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="6">
-                        La corbeille est vide.
+                        Aucun produit trouvé dans la corbeille.
                     </td>
                 </tr>
             `;
             return;
         }
 
-        tableBody.innerHTML = '';
-
         produits.forEach(produit => {
             const tr = document.createElement('tr');
 
-            const nom = echapper(produit.nom);
-            const categorie = echapper(produit.categorie_nom || 'Sans catégorie');
-            const prix = echapper(formaterPrix(produit.prix));
-            const quantite = echapper(produit.quantite);
-            const date = echapper(formaterDate(produit.deleted_at));
-
             tr.innerHTML = `
-                <td><strong>${nom}</strong></td>
-                <td>${categorie}</td>
-                <td>${prix}</td>
-                <td>${quantite}</td>
-                <td>${date}</td>
+                <td>
+                    <strong>${echapper(produit.nom)}</strong>
+                </td>
+
+                <td>
+                    ${echapper(produit.categorie_nom || 'Sans catégorie')}
+                </td>
+
+                <td>
+                    ${echapper(formaterPrix(produit.prix))}
+                </td>
+
+                <td>
+                    ${echapper(produit.quantite)}
+                </td>
+
+                <td>
+                    ${echapper(formaterDate(produit.deleted_at))}
+                </td>
+
                 <td>
                     <div class="trash-actions">
                         <button
@@ -152,6 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Envoyer une action au serveur
     async function envoyerAction(url, id) {
         const formData = new FormData();
+
         formData.append('id', id);
         formData.append('csrf_token', csrfToken);
 
@@ -175,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return resultat;
     }
 
-    // Gestion des boutons
+    // Gestion des boutons Restaurer et Supprimer
     tableBody.addEventListener('click', async event => {
         const bouton = event.target.closest('button[data-action]');
 
@@ -203,7 +283,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     resultat.message || 'Produit restauré avec succès.'
                 );
 
-                await chargerCorbeille();
+                await chargerCorbeille(currentPage);
 
             } catch (error) {
                 afficherMessage(error.message, true);
@@ -214,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (action === 'delete') {
             if (!confirm(
                 'Supprimer définitivement ce produit ?\n\n' +
-                'Attention : son historique de mouvements sera également supprimé. ' +
+                'Son historique de mouvements sera également supprimé. ' +
                 'Cette action est irréversible.'
             )) {
                 return;
@@ -229,10 +309,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
                 afficherMessage(
-                    resultat.message || 'Produit supprimé définitivement.'
+                    resultat.message ||
+                    'Produit supprimé définitivement.'
                 );
 
-                await chargerCorbeille();
+                await chargerCorbeille(currentPage);
 
             } catch (error) {
                 afficherMessage(error.message, true);
@@ -241,9 +322,40 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Recherche automatique
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(() => {
+            chargerCorbeille(1);
+        }, 350);
+    });
+
+    // Nombre de produits par page
+    limitSelect.addEventListener('change', () => {
+        currentLimit = Number(limitSelect.value) || 5;
+        chargerCorbeille(1);
+    });
+
+    // Page précédente
+    prevButton.addEventListener('click', () => {
+        if (currentPage > 1) {
+            chargerCorbeille(currentPage - 1);
+        }
+    });
+
+    // Page suivante
+    nextButton.addEventListener('click', () => {
+        if (currentPage < totalPages) {
+            chargerCorbeille(currentPage + 1);
+        }
+    });
+
     // Actualiser
-    refreshButton.addEventListener('click', chargerCorbeille);
+    refreshButton.addEventListener('click', () => {
+        chargerCorbeille(currentPage);
+    });
 
     // Premier chargement
-    chargerCorbeille();
+    chargerCorbeille(1);
 });
