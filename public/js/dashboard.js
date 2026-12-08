@@ -1,6 +1,28 @@
+let produitsReapprovisionnement = [];
+let pageReapprovisionnement = 1;
+const produitsParPage = 3;
+
 
 document.addEventListener('DOMContentLoaded', () => {
     chargerDashboard();
+
+    document.getElementById('reorder-prev').addEventListener('click', () => {
+        if (pageReapprovisionnement > 1) {
+            pageReapprovisionnement--;
+            afficherPageReapprovisionnement();
+        }
+    });
+
+    document.getElementById('reorder-next').addEventListener('click', () => {
+        const totalPages = Math.ceil(
+            produitsReapprovisionnement.length / produitsParPage
+        );
+
+        if (pageReapprovisionnement < totalPages) {
+            pageReapprovisionnement++;
+            afficherPageReapprovisionnement();
+        }
+    });
 });
 
 async function chargerDashboard() {
@@ -79,9 +101,22 @@ function afficherStatistiques(stats) {
 }
 
 function afficherReapprovisionnement(produits) {
-    const tbody = document.getElementById('reorder-rows');
+    produitsReapprovisionnement = produits;
+    pageReapprovisionnement = 1;
 
-    if (!produits.length) {
+    afficherPageReapprovisionnement();
+}
+
+function afficherPageReapprovisionnement() {
+    const tbody = document.getElementById('reorder-rows');
+    const info = document.getElementById('reorder-info');
+    const boutonPrecedent = document.getElementById('reorder-prev');
+    const boutonSuivant = document.getElementById('reorder-next');
+
+    const total = produitsReapprovisionnement.length;
+    const totalPages = Math.ceil(total / produitsParPage);
+
+    if (total === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="4" class="empty">
@@ -89,21 +124,34 @@ function afficherReapprovisionnement(produits) {
                 </td>
             </tr>
         `;
+
+        info.textContent = 'Aucun produit à afficher';
+        boutonPrecedent.disabled = true;
+        boutonSuivant.disabled = true;
         return;
     }
 
-    tbody.innerHTML = produits.map(produit => {
+    // Calcul des produits à afficher
+    const debut = (pageReapprovisionnement - 1) * produitsParPage;
+    const fin = debut + produitsParPage;
+
+    const produitsPage = produitsReapprovisionnement.slice(debut, fin);
+
+    tbody.innerHTML = produitsPage.map(produit => {
         const rupture = Number(produit.quantite) === 0;
 
         return `
             <tr>
                 <td>${echapperHTML(produit.nom)}</td>
+
                 <td>
                     <span class="tag ${rupture ? 'red' : 'amber'}">
                         ${produit.quantite} unité(s)
                     </span>
                 </td>
+
                 <td>${produit.seuil_minimum}</td>
+
                 <td>
                     <a href="/stock" class="button">
                         Voir le stock
@@ -112,6 +160,13 @@ function afficherReapprovisionnement(produits) {
             </tr>
         `;
     }).join('');
+
+    // Informations de pagination
+    info.textContent =
+        `Affichage ${debut + 1} à ${Math.min(fin, total)} sur ${total} produits`;
+
+    boutonPrecedent.disabled = pageReapprovisionnement === 1;
+    boutonSuivant.disabled = pageReapprovisionnement >= totalPages;
 }
 
 function afficherDerniersMouvements(mouvements) {
