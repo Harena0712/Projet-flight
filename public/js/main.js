@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    
+
     //filtre par etat
     if (etatStock) {
         etatStock.addEventListener('change', () => {
@@ -314,6 +314,13 @@ function afficherProduits(produits) {
         const actions = document.createElement('div');
         actions.className = 'actions';
 
+        // Bouton détail
+        const boutonDetail = document.createElement('a');
+        boutonDetail.href = `/stock/${encodeURIComponent(String(produit.id))}/historique`;
+        boutonDetail.className = 'button';
+        boutonDetail.textContent = 'Détail';
+        boutonDetail.setAttribute('aria-label', `Détail de ${produit.nom ?? 'ce produit'}`);
+
         // Bouton modifier
         const boutonModifier = document.createElement('button');
         boutonModifier.type = 'button';
@@ -335,7 +342,7 @@ function afficherProduits(produits) {
             supprimerProduit(produit.id);
         });
 
-        actions.append(boutonModifier, boutonSupprimer);
+        actions.append(boutonDetail, boutonModifier, boutonSupprimer);
         tdActions.appendChild(actions);
 
         // 7. MOUVEMENT DE STOCK

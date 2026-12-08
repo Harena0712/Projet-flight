@@ -13,6 +13,7 @@ class MouvementController
     protected Engine $app;
     protected Produit $produit;
     protected Categorie $categorie;
+    protected \app\models\Mouvement $mouvement;
     protected PDO $db;
 
     public function __construct(Engine $app)
@@ -22,6 +23,7 @@ class MouvementController
 
         $this->produit = new Produit($this->db);
         $this->categorie = new Categorie($this->db);
+        $this->mouvement = new \app\models\Mouvement($this->db);
     }
 
     
@@ -74,6 +76,113 @@ class MouvementController
 
         $this->app->render('admin/mouvements/index', [
             'csrf_token' => $_SESSION['csrf_token']
+        ]);
+    }
+
+    public function showProductHistory(string $id): void
+    {
+        $productId = filter_var($id, FILTER_VALIDATE_INT);
+        $product = $productId !== false && $productId > 0
+            ? $this->produit->getDetailsById($productId)
+            : null;
+
+        if ($product === null) {
+            $this->app->response()->status(404);
+            $this->app->render('admin/404/index', [
+                'isAuthenticated' => isset($_SESSION['auth_user']['id']),
+                'message' => 'Ce produit est introuvable.',
+            ]);
+            return;
+        }
+
+        $filterError = null;
+        foreach (['type', 'date_debut', 'date_fin', 'tri', 'ordre', 'page'] as $key) {
+            if (array_key_exists($key, $_GET) && !is_string($_GET[$key])) {
+                $filterError = 'Un ou plusieurs filtres reçus sont invalides.';
+                break;
+            }
+        }
+
+        $type = $this->queryString('type') ?? '';
+        if (!in_array($type, ['', 'entree', 'sortie'], true)) {
+            $filterError = 'Le type de mouvement sélectionné est invalide.';
+            $type = '';
+        }
+
+        $dateFrom = $this->queryString('date_debut') ?? '';
+        $dateTo = $this->queryString('date_fin') ?? '';
+        if (
+            ($dateFrom !== '' && !$this->isValidDate($dateFrom))
+            || ($dateTo !== '' && !$this->isValidDate($dateTo))
+        ) {
+            $filterError = 'Veuillez saisir une période valide.';
+            $dateFrom = $this->isValidDate($dateFrom) ? $dateFrom : '';
+            $dateTo = $this->isValidDate($dateTo) ? $dateTo : '';
+        }
+        if ($dateFrom !== '' && $dateTo !== '' && $dateFrom > $dateTo) {
+            $filterError = 'La date de début doit précéder la date de fin.';
+        }
+
+        $sort = $this->queryString('tri') ?? 'date';
+        if (!in_array($sort, ['date', 'type', 'quantite'], true)) {
+            $filterError = 'Le critère de tri sélectionné est invalide.';
+            $sort = 'date';
+        }
+        $direction = $this->queryString('ordre') ?? 'desc';
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $filterError = 'Le sens de tri sélectionné est invalide.';
+            $direction = 'desc';
+        }
+
+        $pageValue = $this->queryString('page') ?? '1';
+        $page = filter_var($pageValue, FILTER_VALIDATE_INT);
+        if ($page === false || $page < 1) {
+            $filterError = 'Le numéro de page est invalide.';
+            $page = 1;
+        }
+        $limit = 20;
+        $history = [
+            'mouvements' => [],
+            'pagination' => [
+                'page' => 1,
+                'limit' => $limit,
+                'total' => 0,
+                'totalPages' => 1,
+            ],
+        ];
+
+        if ($filterError === null) {
+            $history = $this->mouvement->getProductHistory(
+                (int) $productId,
+                $type,
+                $dateFrom !== '' ? $dateFrom : null,
+                $dateTo !== '' ? $dateTo : null,
+                $sort,
+                $direction,
+                $page,
+                $limit
+            );
+        }
+
+        $this->app->render('admin/stock/historique', [
+            'activePage' => 'stock',
+            'pageTitle' => 'Historique du produit',
+            'breadcrumbs' => [
+                ['label' => 'Stock', 'url' => '/stock'],
+                ['label' => $product['nom'], 'url' => '/stock'],
+                ['label' => 'Historique des mouvements'],
+            ],
+            'product' => $product,
+            'mouvements' => $history['mouvements'],
+            'pagination' => $history['pagination'],
+            'filters' => [
+                'type' => $type,
+                'date_debut' => $dateFrom,
+                'date_fin' => $dateTo,
+                'tri' => $sort,
+                'ordre' => $direction,
+            ],
+            'filterError' => $filterError,
         ]);
     }
 
@@ -395,5 +504,22 @@ class MouvementController
                 'message' => 'Erreur lors du chargement des mouvements.'
             ]);
         }
+    }
+
+    private function queryString(string $key): ?string
+    {
+        $value = $_GET[$key] ?? null;
+
+        return is_string($value) ? trim($value) : null;
+    }
+
+    private function isValidDate(string $value): bool
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        return $date !== false
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            && $date->format('Y-m-d') === $value;
     }
 }

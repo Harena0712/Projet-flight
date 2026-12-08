@@ -40,6 +40,10 @@ $router->group('', function(Router $router) {
         CategorieController::class,
         'showCategories'
     ]);
+    $router->get('/stock/@id:[0-9]+/historique', [
+        MouvementController::class,
+        'showProductHistory'
+    ]);
 
     $router->get('/utilisateurs', [UtilisateursController::class, 'index']);
     $router->get('/utilisateurs/nouveau', [UtilisateursController::class, 'create']);
