@@ -362,16 +362,43 @@ class AuthentificationController
                 ->query($sqlMouvements)
                 ->fetchAll(PDO::FETCH_ASSOC);
 
+
+            //categorie
+            $sqlStockParCategorie = "
+                SELECT
+                    c.id,
+                    c.nom,
+                    COUNT(p.id) AS nombre_produits,
+                    COALESCE(SUM(p.quantite), 0) AS quantite_totale
+                FROM categories c
+                LEFT JOIN produits p
+                    ON p.categorie_id = c.id
+                    AND p.deleted_at IS NULL
+                WHERE c.deleted_at IS NULL
+                GROUP BY c.id, c.nom
+                ORDER BY quantite_totale DESC, c.nom COLLATE NOCASE ASC
+            ";
+
+            $stockParCategorie = $db
+                ->query($sqlStockParCategorie)
+                ->fetchAll(PDO::FETCH_ASSOC);
+
             echo json_encode([
                 'success' => true,
+
                 'stats' => [
                     'total_produits' => (int) $stats['total_produits'],
                     'quantite_totale' => (int) $stats['quantite_totale'],
                     'produits_faibles' => (int) $stats['produits_faibles'],
                     'produits_rupture' => (int) $stats['produits_rupture']
                 ],
+
                 'reapprovisionnement' => $reapprovisionnement,
-                'mouvements' => $mouvements
+
+                'mouvements' => $mouvements,
+
+                'categories' => $stockParCategorie
+
             ], JSON_UNESCAPED_UNICODE);
 
         } catch (\Throwable $e) {
