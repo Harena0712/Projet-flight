@@ -99,6 +99,29 @@ $router->group('', function(Router $router) {
 		'deleteProduit'
 	]);
 
+
+    // Corbeille : page et API
+    $router->get('/corbeille', [
+        CategorieController::class,
+        'showCorbeille'
+    ]);
+
+    $router->get('/api/corbeille', [
+        CategorieController::class,
+        'listCorbeille'
+    ]);
+
+    $router->post('/api/corbeille/restaurer', [
+        CategorieController::class,
+        'restaurerProduit'
+    ]);
+
+    $router->post('/api/corbeille/supprimer-definitivement', [
+        CategorieController::class,
+        'supprimerDefinitivementProduit'
+    ]);
+
+
 	$router->get(
 		'/mouvements',
 		[MouvementController::class, 'showMouvement']
@@ -123,7 +146,7 @@ $router->group('', function(Router $router) {
 
 $placeholderPages = [
     'fournisseurs',
-    'corbeille',
+    
     'historique',
 ];
 $router->group('', function(Router $router) use ($app, $placeholderPages) {
