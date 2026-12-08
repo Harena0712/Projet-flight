@@ -1,123 +1,137 @@
-# Flight PHP Skeleton App
+# EasyStock
 
-Use this skeleton application to quickly setup and start working on a new Flight PHP application. This application uses the latest version of Flight PHP v3.
+EasyStock est une application web de gestion de stock construite avec FlightPHP. Elle propose une connexion par rôles, un tableau de bord, la gestion des produits et des mouvements, ainsi que des pages dédiées aux administrateurs et aux employés.
 
-This skeleton is designed to be AI-friendly out of the box, with predefined instructions files for popular AI coding assistants such as GitHub Copilot, Cursor, and Windsurf. This helps streamline development and ensures your project is ready for modern, AI-assisted workflows.
+## Démarrage rapide
 
-This skeleton application was built for Composer. You also could download a zip of this repo, downloading a zip of the [flightphp/core](https://github.com/flightphp/core) repo, and manually autoload the files by running `require('flight/autoload.php')` in your `app/config/# FlightPHP Skeleton Project Instructions
+### Prérequis
 
-This document provides guidelines and best practices for structuring and developing a project using the FlightPHP framework.
+- PHP 7.4 ou supérieur, avec les extensions PDO, PDO SQLite et JSON
+- Composer
 
-## Installation
+Depuis la racine du projet :
 
-Run this command from the directory in which you want to install your new Flight PHP application. (this will require PHP 7.4 or newer)
+Si `app/config/config.php` n'existe pas, créez-le à partir du modèle :
 
 ```bash
-composer create-project flightphp/skeleton cool-project-name
+cp app/config/config_sample.php app/config/config.php
 ```
 
-Replace `cool-project-name` with the desired directory name for your new application.
-
-After you create the project, make sure you go to the `app/config/config.php` and `app/config/services.php` and uncomment the lines related to the database you want to use before you get started.
-
-> _Tip: This skeleton includes configuration files for AI coding assistants (Copilot, Cursor, Windsurf) to help you get the most out of AI-driven development tools from the start._
-
-### Robust Setup of the Application
-
-This skeleton will come with 2 versions of a starter application. The robust version is a fully structured application meant for projects that you anticipate will be a bigger size. This is setup with object oriented programming in mind so that it is easier to unit test and scale your project with multiple developers (or make it easier on yourself).
-
-The robust version adds an `app/` directory where everything has a basic structure. This is how this skeleton is configured by default.meant
-
-### Simple Setup of the Application
-
-This is basically a single file application. The only exception to this is the config file which is still in the `app/config/` directory. This is a good starting point for smaller projects or projects that you don't anticipate will grow much.
-
-To use the simple version, you'll need to move the `index-simple.php` file to the `public/` directory and rename it to `index.php`. You can delete any other controllers, views, or config files (except the `config.php` file of course).
-
-With the simple setup, there is two very import security steps to be aware of. 
-- **DO NOT SAVE SENSITIVE CREDENTIALS TO THE `index.php` FILE**. 
-- **DO NOT COMMIT ANY TYPE OF SENSITIVE CREDENTIALS TO YOUR REPOSITORY**.
-
-This is what the config file is for. If you need to save sensitive credentials, save them to the config file and then reference them in the `index.php` file.
-
-## Running the Application
-
-### Réinitialisation du mot de passe
-
-Le formulaire « Mot de passe oublié » envoie un lien à usage unique, valable 30 minutes, et limite
-les demandes à cinq par heure et par adresse IP. Après ajout ou mise à jour, appliquez les migrations
-avec `php migrate.php migrate`. Configurez
-`password_reset.base_url` avec l'URL HTTPS publique de l'application et
-`password_reset.from_email` avec une adresse autorisée par votre serveur de messagerie. PHP doit
-également être configuré pour envoyer des e-mails avec `mail()`; en production, utilisez un
-transport de messagerie fiable et configurez SPF/DKIM pour le domaine expéditeur.
-En local, si `password_reset.base_url` pointe vers `http://localhost`, `http://127.0.0.1` ou
-`http://[::1]` et que la requête vient de la machine locale, le lien s'affiche sur la page au lieu
-d'être envoyé par e-mail.
-
-### No Dependency Setup
-
-To run the application in development, you can run these commands 
+Puis installez les dépendances, appliquez les migrations manquantes et démarrez le serveur :
 
 ```bash
-cd cool-project-name
+composer install
+php migrate.php migrate
 composer start
 ```
 
-After that, open `http://localhost:8000` in your browser.
+Ouvrez ensuite [http://localhost:8000](http://localhost:8000). Le script `composer start` lance le serveur PHP intégré avec `public/` comme racine web.
 
-__Note: If you run into an error similar to this `Failed to listen on localhost:8000 (reason: Address already in use)` then you'll need to change the port that the application is running on. You can do this by editing the `composer.json` file and changing the port in the `scripts.start` key.__
+Le dépôt contient déjà `app/database/database.sqlite`, avec les migrations et les données de démonstration. La commande `migrate` applique uniquement les migrations manquantes et ne réinitialise pas les données.
 
-### Docker Setup
-
-You can [install Docker](https://docs.docker.com/engine/install/) and use `docker-compose` to run the app with `docker`, so you can run these commands:
-```bash
-cd cool-project-name
-docker-compose up -d
-# or if a newer version of docker
-docker compose up -d
-```
-After that, open `http://localhost:8000` in your browser.
-
-### Vagrant Setup
-You can [install Vagrant](https://vagrantup.com/download) and a provider like [VirtualBox](https://www.virtualbox.org/wiki/Downloads) and use simple run the following command to bring up an environment with PHP/MariaDB already setup based on [n0nag0n/firefly](https://github.com/n0nag0n/firefly)
+Si le port 8000 est déjà utilisé, lancez le serveur sur un autre port :
 
 ```bash
-cd cool-project-name
-vagrant up
+php -S localhost:8001 -t public
 ```
 
-After that, open `http://localhost:8000` in your browser.
+Puis ouvrez [http://localhost:8001](http://localhost:8001). Arrêtez le serveur avec `Ctrl+C`.
 
-## Project Structure
+## Base SQLite et données de démonstration
 
-This skeleton is organized for clarity and maintainability, and is also structured to be easily navigable by AI coding assistants. The following layout is recommended:
+La base est stockée dans `app/database/database.sqlite`. La connexion PDO et l'activation des clés étrangères SQLite sont configurées dans `app/config/services.php`. Le fichier de base et son dossier doivent être accessibles en écriture par PHP.
 
-```
-project-root/
-│
-├── app/                # Application-specific code
-│   ├── controllers/    # Route controllers (e.g., HomeController.php)
-│   ├── middlewares/    # Custom middleware classes/functions
-│   ├── models/         # Data models (if needed)
-│   ├── utils/          # Utility/helper functions
-│   ├── views/          # View templates (if using)
-│   └── commands/       # Custom CLI commands for Runway
-│
-├── public/             # Web root (index.php, assets, etc.)
-│
-├── config/             # Configuration files (database, app settings, routes)
-│
-├── vendor/             # Composer dependencies
-│
-├── tests/              # Unit and integration tests
-│
-├── composer.json       # Composer config
-│
-└── README.md           # Project overview
+Le jeu de démonstration contient :
+
+- 5 catégories actives et 1 catégorie supprimée
+- 16 produits actifs et 1 produit supprimé
+- 131 mouvements de stock sur 60 jours
+- 2 produits en rupture et 4 produits sous leur seuil minimum
+- 5 notifications et des entrées dans le journal des suppressions
+
+### Commandes de base de données
+
+À exécuter depuis la racine du projet :
+
+```bash
+php migrate.php migrate                 # applique les migrations manquantes
+php migrate.php seed                    # ajoute DemoSeeder (base vide ou préparée)
+php migrate.php seed NomDuSeeder        # lance un seeder précis
+php migrate.php rollback                # annule le dernier lot de migrations
+php migrate.php fresh                   # supprime toutes les tables
+php migrate.php refresh                 # réinitialise, migre et lance DemoSeeder
 ```
 
-> _Predefined instructions for AI tools are included in this skeleton, making it easier for AI assistants to understand and help you with this structure._
+`seed` ajoute des données et n'est pas destiné à être relancé sur une base déjà remplie. `fresh` et `refresh` suppriment les tables et leurs données : ne les exécutez pas sur une base à conserver.
 
-## Do it!
-That's it! Go build something flipping sweet!
+### Comptes de démonstration
+
+Ces comptes sont réservés au développement et aux tests ; changez-les avant tout déploiement.
+
+| Rôle | Adresse e-mail | Mot de passe |
+|---|---|---|
+| Administrateur | `admin@easystock.mg` | `admin123` |
+| Employé | `sitraka@easystock.mg` | `employe123` |
+| Employé | `tiana@easystock.mg` | `employe123` |
+| Employé inactif | `miora@easystock.mg` | `employe123` |
+
+Le compte inactif ne peut pas se connecter.
+
+### Exemple de connexion SQLite dans Flight
+
+La connexion est déjà enregistrée dans `app/config/services.php`. Sa configuration actuelle est :
+
+```php
+Flight::register('db', PDO::class, [
+    'sqlite:' . __DIR__ . '/../database/database.sqlite',
+], function (PDO $pdo) {
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+});
+```
+
+## Technologies
+
+- **PHP 7.4+** et **FlightPHP 3** pour le serveur, le routage et le rendu des vues
+- **PDO SQLite** pour l'accès aux données
+- **Composer** pour les dépendances PHP
+- **HTML, CSS et JavaScript** pour l'interface, avec les fichiers Bootstrap fournis dans `public/`
+- **Tracy** pour le débogage et la journalisation en développement
+
+Les évolutions de schéma sont gérées par des migrations PHP dans `app/database/migrations/`; les données de démonstration sont créées par `DemoSeeder`.
+
+## Architecture du projet
+
+```text
+.
+├── app/
+│   ├── config/          # Démarrage Flight, routes, services et configuration
+│   ├── controllers/     # Traitement des pages et des requêtes API
+│   ├── middlewares/     # Authentification, rôles et en-têtes de sécurité
+│   ├── models/          # Accès aux utilisateurs, produits, mouvements, etc.
+│   ├── views/           # Vues PHP pour les espaces admin et employé
+│   └── database/
+│       ├── migrations/  # Évolutions versionnées du schéma
+│       ├── seeds/       # Données de démonstration
+│       └── database.sqlite
+├── public/
+│   ├── index.php        # Point d'entrée web et racine du serveur
+│   ├── css/             # Styles et Bootstrap
+│   ├── js/              # Scripts de l'interface
+│   └── img/
+├── migrate.php          # Commandes CLI pour migrations et seeds
+├── composer.json        # Dépendances et commande composer start
+└── README.md
+```
+
+### Parcours d'une requête
+
+`public/index.php` charge `app/config/bootstrap.php`, qui initialise Flight, les services et les routes. Les routes publiques et protégées sont définies dans `app/config/routes.php`; les routes protégées passent par les middlewares d'authentification et de sécurité. Les contrôleurs coordonnent les modèles et les vues PHP, tandis que les fichiers statiques sont servis depuis `public/`.
+
+## Réinitialisation du mot de passe
+
+Le formulaire **Mot de passe oublié** renvoie toujours une réponse neutre. Pour un compte actif, l'application crée un jeton à usage unique, enregistré sous forme hachée et valable 30 minutes. Les demandes sont limitées à cinq par heure et par adresse IP. Le nouveau mot de passe doit contenir au moins 8 caractères.
+
+En local, configurez `password_reset.base_url` dans `app/config/config.php` avec une URL `http://localhost`, `http://127.0.0.1` ou `http://[::1]`. Si la requête provient aussi de la machine locale, le lien de test est affiché dans l'application au lieu d'être envoyé par e-mail.
+
+Pour un déploiement, configurez une URL HTTPS et une adresse `password_reset.from_email` autorisée par le serveur de messagerie. PHP doit pouvoir envoyer les e-mails avec `mail()`; en production, utilisez un transport fiable et configurez SPF/DKIM pour le domaine expéditeur.
