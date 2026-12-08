@@ -4,18 +4,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Know what’s on the shelf. · Stockroom</title>
+
+    <title>Vue d'ensemble · EasyStock</title>
+
     <meta name="description"
-        content="Stock, purchasing and receiving for Fieldwork Supply Co. One workspace, from order to warehouse bin.">
+        content="Vue d'ensemble de votre stock et des derniers mouvements.">
+
     <meta name="theme-color" content="#176454">
-    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-    <script>document.documentElement.classList.add('js'); try { if (localStorage.getItem('stockroom-theme') === 'dark') document.documentElement.classList.add('dark') } catch (e) { }</script>
-    <link rel="stylesheet" href="css/vendor/bootstrap.min.css">
-    <link rel="stylesheet" href="css/style.css">
-    
+
+    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+
+    <link rel="stylesheet" href="/css/vendor/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+
+    <script src="/js/theme.js"></script>
 </head>
 
-<body data-app="stockroom" data-name="Stockroom" data-page="overview"><a class="skip-link" href="#main">Aller au contenu</a>
+<body data-app="stockroom" data-name="Stockroom" data-page="dashboard"><a class="skip-link" href="#main">Aller au contenu</a>
     <div class="shell">
         <?php $activePage = 'dashboard'; include __DIR__ . '/../partials/sidebar.php'; ?>
         <div class="content">
@@ -68,7 +73,7 @@
                 </div>
                 <section class="panel">
                     <div class="panel-head">
-                        <h2>Dernières modifications</h2><a class="button" href="movements.html">Grand livre</a>
+                        <h2>Dernières modifications</h2><a class="button" href="/mouvements">Grand livre</a>
                     </div>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Latest inventory movements">
                         <table>
@@ -96,7 +101,8 @@
     <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
     <div id="status" class="status" role="status" aria-live="polite"></div>
     <script src="js/vendor/bootstrap.bundle.min.js"></script>
-    <script src="js/main.js"></script>
+    <script src="/js/dashboard.js"></script>
+    
 </body>
 
 </html>
