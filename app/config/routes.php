@@ -45,6 +45,12 @@ $router->group('', function(Router $router) {
         'showProductHistory'
     ]);
 
+    $router->get('/categories', [CategorieController::class, 'index']);
+    $router->get('/categories/nouveau', [CategorieController::class, 'createCategory']);
+    $router->post('/categories', [CategorieController::class, 'storeCategory']);
+    $router->get('/categories/@id:[0-9]+/modifier', [CategorieController::class, 'editCategory']);
+    $router->post('/categories/@id:[0-9]+', [CategorieController::class, 'updateCategory']);
+
     $router->get('/utilisateurs', [UtilisateursController::class, 'index']);
     $router->get('/utilisateurs/nouveau', [UtilisateursController::class, 'create']);
     $router->post('/utilisateurs', [UtilisateursController::class, 'store']);
@@ -108,9 +114,7 @@ $router->group('', function(Router $router) {
 ]);
 
 $placeholderPages = [
-    'categories',
     'fournisseurs',
-    'commandes',
     'corbeille',
     'historique',
 ];
