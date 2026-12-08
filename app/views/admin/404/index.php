@@ -20,9 +20,9 @@ $message = $message ?? 'La page demandée n’existe pas ou a été déplacée.'
         <?php endif; ?>
         <div class="content">
             <?php include __DIR__ . '/../partials/header.php'; ?>
-            <main class="main" id="main">
-                <section class="panel" aria-labelledby="not-found-title">
-                    <div class="pad">
+            <main class="main not-found-main" id="main">
+                <section class="panel not-found-panel" aria-labelledby="not-found-title">
+                    <div class="pad not-found-content">
                         <p class="eyebrow">Erreur 404</p>
                         <h1 id="not-found-title">Page introuvable</h1>
                         <p><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p>

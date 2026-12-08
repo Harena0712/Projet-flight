@@ -69,29 +69,54 @@ class AuthentificationController
 
         $email = $_POST['email'] ?? '';
         if (!is_string($email) || filter_var(trim($email), FILTER_VALIDATE_EMAIL) === false) {
-            $this->renderForgotPassword('Veuillez saisir une adresse e-mail valide.');
+            $this->renderForgotPassword(
+                'Veuillez saisir une adresse e-mail valide.',
+                null,
+                is_string($email) ? $email : ''
+            );
             return;
         }
 
         $email = trim($email);
-        if ($this->utilisateurModel->hasActiveEmail($email)) {
-            $now = gmdate('Y-m-d H:i:s');
-            $rateLimitThreshold = gmdate('Y-m-d H:i:s', time() - 60);
-            if (!$this->passwordResetModel->hasRecentRequest($email, $rateLimitThreshold)) {
-                $token = bin2hex(random_bytes(32));
-                $expiresAt = gmdate('Y-m-d H:i:s', time() + 3600);
+        $now = gmdate('Y-m-d H:i:s');
+        $rateLimitThreshold = gmdate('Y-m-d H:i:s', time() - 3600);
+        $requesterAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+        $requesterHash = hash('sha256', is_string($requesterAddress) ? $requesterAddress : '');
 
-                $this->passwordResetModel->replaceForEmail($email, $token, $expiresAt, $now);
+        if (!$this->passwordResetModel->recordRequestIfAllowed($requesterHash, $now, $rateLimitThreshold, 5)) {
+            $this->renderForgotPassword(
+                null,
+                'Trop de demandes ont été effectuées. Veuillez réessayer dans une heure.',
+                $email
+            );
+            return;
+        }
 
-                if (!$this->sendPasswordResetEmail($email, $token)) {
-                    $this->passwordResetModel->deleteByToken($token);
-                }
+        $testResetLink = null;
+        $user = $this->utilisateurModel->getActiveByEmail($email);
+        if ($user !== null) {
+            $token = bin2hex(random_bytes(32));
+            $expiresAt = gmdate('Y-m-d H:i:s', time() + 1800);
+
+            $this->passwordResetModel->replaceForUser(
+                (int) $user['id'],
+                (string) $user['email'],
+                $token,
+                $expiresAt,
+                $now
+            );
+
+            $testResetLink = $this->localPasswordResetLink($token);
+            if ($testResetLink === null && !$this->sendPasswordResetEmail((string) $user['email'], $token)) {
+                $this->passwordResetModel->deleteByToken($token);
             }
         }
 
         $this->renderForgotPassword(
             null,
-            'Si cette adresse correspond à un compte actif, un lien de réinitialisation lui sera envoyé.'
+            'Si cette adresse existe, un lien de réinitialisation vous a été envoyé.',
+            $email,
+            $testResetLink
         );
     }
 
@@ -102,13 +127,7 @@ class AuthentificationController
         $this->app->response()->header('Referrer-Policy', 'no-referrer');
 
         $token = $_GET['token'] ?? '';
-        $validToken = is_string($token) && $this->passwordResetModel->getValidByToken($token) !== null;
-
-        $this->app->render('reinitialiser_mot_de_passe', [
-            'csrfToken' => $this->csrfToken(),
-            'token' => $validToken ? $token : null,
-            'error' => null,
-        ]);
+        $this->renderResetPassword(is_string($token) ? $token : '');
     }
 
     public function resetPassword(): void
@@ -124,6 +143,11 @@ class AuthentificationController
             return;
         }
 
+        if (!is_string($token) || $this->passwordResetModel->getValidByToken($token) === null) {
+            $this->renderResetPassword(is_string($token) ? $token : '');
+            return;
+        }
+
         $password = $_POST['password'] ?? '';
         $passwordConfirmation = $_POST['password_confirmation'] ?? '';
         $passwordLength = is_string($password)
@@ -132,19 +156,19 @@ class AuthentificationController
         if (
             !is_string($password)
             || !is_string($passwordConfirmation)
-            || $passwordLength < 12
+            || $passwordLength < 8
             || strlen($password) > 1024
             || $password !== $passwordConfirmation
         ) {
+            $passwordError = !is_string($password) || $passwordLength < 8
+                ? 'Le nouveau mot de passe doit contenir au moins 8 caractères.'
+                : (strlen($password) > 1024
+                    ? 'Le nouveau mot de passe est trop long.'
+                    : 'Les deux mots de passe ne correspondent pas.');
             $this->renderResetPassword(
-                is_string($token) ? $token : '',
-                'Le mot de passe doit contenir au moins 12 caractères et les deux saisies doivent correspondre.'
+                $token,
+                $passwordError
             );
-            return;
-        }
-
-        if (!is_string($token) || $this->passwordResetModel->getValidByToken($token) === null) {
-            $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
             return;
         }
 
@@ -156,23 +180,32 @@ class AuthentificationController
         $reset = $this->passwordResetModel->getValidByToken($token);
         if ($reset === null) {
             $db->rollBack();
-            $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
-            return;
-        }
-
-        if (!$this->utilisateurModel->updateActivePassword($reset['email'], $passwordHash, $now)) {
-            $db->rollBack();
-            $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
+            $this->renderResetPassword($token);
             return;
         }
 
         if (!$this->passwordResetModel->markUsed($token, $now)) {
             $db->rollBack();
-            $this->renderResetPassword('', 'Ce lien est invalide ou a expiré. Demandez-en un nouveau.');
+            $this->renderResetPassword($token);
+            return;
+        }
+
+        if (!$this->utilisateurModel->updatePasswordAndRevokeSessions(
+            (int) $reset['id'],
+            $passwordHash,
+            $now
+        )) {
+            $db->rollBack();
+            $this->renderResetPassword($token);
             return;
         }
         $db->commit();
 
+        if ((int) ($_SESSION['auth_user']['id'] ?? 0) === (int) $reset['id']) {
+            unset($_SESSION['auth_user']);
+        }
+        session_regenerate_id(true);
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         $this->redirectWithNotice('Votre mot de passe a été modifié. Vous pouvez vous connecter.');
         $this->app->redirect('/connexion');
     }
@@ -212,6 +245,7 @@ class AuthentificationController
             'nom' => $user['nom'],
             'email' => $user['email'],
             'role' => $user['role'],
+            'session_version' => (int) $user['session_version'],
         ];
         unset($_SESSION['auth_error'], $_SESSION['csrf_token']);
 
@@ -305,23 +339,65 @@ class AuthentificationController
             && hash_equals($sessionToken, $submittedToken);
     }
 
-    private function renderForgotPassword(?string $error = null, ?string $notice = null): void
+    private function renderForgotPassword(
+        ?string $error = null,
+        ?string $notice = null,
+        string $email = '',
+        ?string $testResetLink = null
+    ): void
     {
         $this->app->render('mot_de_passe_oublie', [
             'csrfToken' => $this->csrfToken(),
             'error' => $error,
             'notice' => $notice,
+            'email' => $email,
+            'testResetLink' => $testResetLink,
         ]);
     }
 
-    private function renderResetPassword(string $token, string $error): void
+    private function renderResetPassword(string $token, ?string $error = null): void
     {
-        $validToken = $token !== '' && $this->passwordResetModel->getValidByToken($token) !== null;
+        $reset = $token !== '' ? $this->passwordResetModel->getValidByToken($token) : null;
+        if ($reset === null) {
+            if ($token !== '' && $this->passwordResetModel->tokenExists($token)) {
+                $error = 'Lien invalide ou expiré. Demandez-en un nouveau.';
+            } else {
+                $this->app->response()->status(404);
+                $error = 'Lien invalide.';
+            }
+        }
+
         $this->app->render('reinitialiser_mot_de_passe', [
             'csrfToken' => $this->csrfToken(),
-            'token' => $validToken ? $token : null,
+            'token' => $reset !== null ? $token : null,
             'error' => $error,
         ]);
+    }
+
+    private function localPasswordResetLink(string $token): ?string
+    {
+        $config = $this->app->get('app.config');
+        $baseUrl = is_array($config) ? ($config['password_reset']['base_url'] ?? '') : '';
+        $parsedBaseUrl = is_string($baseUrl) ? parse_url($baseUrl) : false;
+        $localHosts = ['localhost', '127.0.0.1', '::1', '[::1]'];
+        $requestAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+
+        if (
+            !is_string($baseUrl)
+            || !is_array($parsedBaseUrl)
+            || ($parsedBaseUrl['scheme'] ?? '') !== 'http'
+            || !in_array($parsedBaseUrl['host'] ?? '', $localHosts, true)
+            || !is_string($requestAddress)
+            || !in_array($requestAddress, ['127.0.0.1', '::1'], true)
+            || isset($parsedBaseUrl['user'])
+            || isset($parsedBaseUrl['pass'])
+            || isset($parsedBaseUrl['query'])
+            || isset($parsedBaseUrl['fragment'])
+        ) {
+            return null;
+        }
+
+        return rtrim($baseUrl, '/') . '/reinitialiser-mot-de-passe?token=' . rawurlencode($token);
     }
 
     private function sendPasswordResetEmail(string $email, string $token): bool

@@ -1,3 +1,4 @@
+<?php $emailError = ($error ?? null) === 'Veuillez saisir une adresse e-mail valide.'; ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -36,7 +37,7 @@
                 <h2>Mot de passe oublié</h2>
                 <p class="auth-form-subtitle">Saisissez l'adresse e-mail associée à votre compte</p>
 
-                <?php if (!empty($error)): ?>
+                <?php if (!empty($error) && !$emailError): ?>
                     <p class="auth-error" role="alert">
                         <?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?>
                     </p>
@@ -46,8 +47,16 @@
                         <?= htmlspecialchars((string) $notice, ENT_QUOTES, 'UTF-8') ?>
                     </p>
                 <?php endif; ?>
+                <?php if (!empty($testResetLink)): ?>
+                    <p class="auth-success" role="status">
+                        Lien de test local :
+                        <a href="<?= htmlspecialchars((string) $testResetLink, ENT_QUOTES, 'UTF-8') ?>">
+                            ouvrir la réinitialisation
+                        </a>
+                    </p>
+                <?php endif; ?>
 
-                <form action="/mot-de-passe-oublie" method="post" class="auth-form">
+                <form action="/mot-de-passe-oublie" method="post" class="auth-form" data-single-submit>
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
                     <label for="email">Adresse e-mail</label>
@@ -57,8 +66,16 @@
                         type="email"
                         autocomplete="email"
                         placeholder="exemple@domaine.com"
+                        maxlength="254"
+                        value="<?= htmlspecialchars((string) ($email ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        <?= $emailError ? 'aria-invalid="true" aria-describedby="email-error"' : '' ?>
                         required
                     >
+                    <?php if ($emailError): ?>
+                        <p id="email-error" class="auth-error" role="alert">
+                            <?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?>
+                        </p>
+                    <?php endif; ?>
 
                     <button type="submit">Envoyer le lien</button>
                 </form>
@@ -67,5 +84,6 @@
             </div>
         </section>
     </main>
+    <script src="/js/password-reset.js" defer></script>
 </body>
 </html>

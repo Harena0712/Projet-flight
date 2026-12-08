@@ -38,6 +38,112 @@ class Mouvement
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getProductHistory(
+        int $productId,
+        string $type,
+        ?string $dateFrom,
+        ?string $dateTo,
+        string $sort,
+        string $direction,
+        int $page,
+        int $limit
+    ): array {
+        if ($productId < 1 || $page < 1 || $limit < 1) {
+            throw new \InvalidArgumentException('Paramètres de pagination invalides.');
+        }
+
+        if (!in_array($type, ['', 'entree', 'sortie'], true)) {
+            throw new \InvalidArgumentException('Type de mouvement invalide.');
+        }
+
+        $sortColumns = [
+            'date' => 'm.date_mouvement',
+            'type' => 'm.type',
+            'quantite' => 'm.quantite',
+        ];
+        if (!isset($sortColumns[$sort]) || !in_array($direction, ['asc', 'desc'], true)) {
+            throw new \InvalidArgumentException('Critère de tri invalide.');
+        }
+
+        $conditions = ['m.produit_id = :produit_id'];
+        $params = [':produit_id' => $productId];
+        if ($type !== '') {
+            $conditions[] = 'm.type = :type';
+            $params[':type'] = $type;
+        }
+        if ($dateFrom !== null) {
+            $conditions[] = 'm.date_mouvement >= :date_from';
+            $params[':date_from'] = $dateFrom . ' 00:00:00';
+        }
+        if ($dateTo !== null) {
+            $conditions[] = 'm.date_mouvement <= :date_to';
+            $params[':date_to'] = $dateTo . ' 23:59:59';
+        }
+
+        $where = implode(' AND ', $conditions);
+        $count = $this->db->prepare(
+            'SELECT COUNT(*) FROM mouvements AS m WHERE ' . $where
+        );
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $totalPages = max(1, (int) ceil($total / $limit));
+        $page = min(max(1, $page), $totalPages);
+        $offset = ($page - 1) * $limit;
+        $sortColumn = $sortColumns[$sort];
+        $sortDirection = strtoupper($direction);
+        $orderBy = $sort === 'date'
+            ? "m.date_mouvement $sortDirection, m.id $sortDirection"
+            : "$sortColumn $sortDirection, m.date_mouvement DESC, m.id DESC";
+
+        $stmt = $this->db->prepare(
+            'SELECT m.id, m.produit_id, m.type, m.quantite, m.commentaire, m.date_mouvement,
+                    (
+                        p.quantite - COALESCE(
+                            (
+                                SELECT SUM(
+                                    CASE
+                                        WHEN future.type = \'entree\' THEN future.quantite
+                                        ELSE -future.quantite
+                                    END
+                                )
+                                FROM mouvements AS future
+                                WHERE future.produit_id = m.produit_id
+                                  AND (
+                                      future.date_mouvement > m.date_mouvement
+                                      OR (
+                                          future.date_mouvement = m.date_mouvement
+                                          AND future.id > m.id
+                                      )
+                                  )
+                            ),
+                            0
+                        )
+                    ) AS reste
+             FROM mouvements AS m
+             INNER JOIN produits AS p ON p.id = m.produit_id
+             WHERE ' . $where . "
+             ORDER BY $orderBy
+             LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, $key === ':produit_id' ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'mouvements' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'pagination' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $total,
+                'totalPages' => $totalPages,
+            ],
+        ];
+    }
+
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare('DELETE FROM mouvements WHERE id = :id');

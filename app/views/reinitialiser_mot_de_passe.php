@@ -21,7 +21,7 @@
                 <p class="auth-eyebrow">Sécurité du compte</p>
                 <h1>Choisissez un <span>nouveau mot de passe</span></h1>
                 <p class="auth-description">
-                    Votre nouveau mot de passe doit contenir au moins 12 caractères.
+                    Votre nouveau mot de passe doit contenir au moins 8 caractères.
                 </p>
             </div>
 
@@ -43,7 +43,7 @@
                 <?php endif; ?>
 
                 <?php if ($token !== null): ?>
-                    <form action="/reinitialiser-mot-de-passe" method="post" class="auth-form">
+                    <form action="/reinitialiser-mot-de-passe" method="post" class="auth-form" data-single-submit>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="token" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
 
@@ -53,7 +53,7 @@
                             name="password"
                             type="password"
                             autocomplete="new-password"
-                            minlength="12"
+                            minlength="8"
                             maxlength="1024"
                             required
                         >
@@ -64,7 +64,7 @@
                             name="password_confirmation"
                             type="password"
                             autocomplete="new-password"
-                            minlength="12"
+                            minlength="8"
                             maxlength="1024"
                             required
                         >
@@ -84,5 +84,6 @@
             </div>
         </section>
     </main>
+    <script src="/js/password-reset.js" defer></script>
 </body>
 </html>
