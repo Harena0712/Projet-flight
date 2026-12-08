@@ -20,7 +20,6 @@ $breadcrumbLabels = [
     'mouvements' => 'Mouvements',
     'categories' => 'Catégories',
     'fournisseurs' => 'Fournisseurs',
-    'commandes' => 'Commandes',
     'utilisateurs' => 'Utilisateurs',
     'corbeille' => 'Corbeille',
     'historique' => 'Historique',

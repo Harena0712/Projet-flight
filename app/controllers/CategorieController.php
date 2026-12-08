@@ -4,9 +4,9 @@ namespace app\controllers;
 
 use app\models\Produit;
 use app\models\Categorie;
-
 use flight\Engine;
 use PDO;
+use PDOException;
 
 class CategorieController{
     protected Engine $app;
@@ -50,6 +50,309 @@ class CategorieController{
         $this->app->render('admin/stock/index');
 
     }
+
+    public function index(): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        $inputError = null;
+        $search = $_GET['search'] ?? '';
+        if (!is_string($search)) {
+            $search = '';
+            $inputError = 'La recherche saisie est invalide.';
+        } else {
+            $search = trim($search);
+            $searchLength = function_exists('mb_strlen')
+                ? mb_strlen($search, 'UTF-8')
+                : strlen($search);
+            if ($searchLength > 100) {
+                $search = function_exists('mb_substr')
+                    ? mb_substr($search, 0, 100, 'UTF-8')
+                    : substr($search, 0, 100);
+                $inputError = 'La recherche ne peut pas dépasser 100 caractères.';
+            }
+        }
+
+        $pageValue = $_GET['page'] ?? '1';
+        if (!is_string($pageValue) || filter_var($pageValue, FILTER_VALIDATE_INT) === false || (int) $pageValue < 1) {
+            $page = 1;
+            $inputError = 'Le numéro de page est invalide.';
+        } else {
+            $page = (int) $pageValue;
+        }
+
+        $pagination = $this->categorie->getPaginated($search, $page, 10);
+        $notice = $_SESSION['categories_notice'] ?? null;
+        unset($_SESSION['categories_notice']);
+
+        $this->app->render('admin/categories/index', [
+            'categories' => $pagination['categories'],
+            'search' => $search,
+            'currentPage' => $pagination['currentPage'],
+            'totalPages' => $pagination['totalPages'],
+            'totalCategories' => $pagination['totalCategories'],
+            'inputError' => $inputError,
+            'notice' => $notice,
+            'csrfToken' => $this->csrfToken(),
+            'activePage' => 'categories',
+            'pageTitle' => 'Catégories',
+            'breadcrumbs' => [['label' => 'Catégories', 'url' => '/categories']],
+        ]);
+    }
+
+    public function createCategory(): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        $this->renderCategoryForm(
+            [],
+            'Ajouter une catégorie',
+            '/categories',
+            null
+        );
+    }
+
+    public function storeCategory(): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        $data = $this->categoryData($_POST);
+        if (!$this->verifierCsrf()) {
+            $this->renderCategoryForm(
+                $data,
+                'Ajouter une catégorie',
+                '/categories',
+                'Votre session a expiré. Veuillez réessayer.'
+            );
+            return;
+        }
+
+        $error = $this->validateCategoryData($data);
+        if ($error !== null) {
+            $this->renderCategoryForm($data, 'Ajouter une catégorie', '/categories', $error);
+            return;
+        }
+
+        try {
+            $this->categorie->create($data);
+        } catch (PDOException $e) {
+            if ($this->categorie->nameExists($data['nom'])) {
+                $this->renderCategoryForm(
+                    $data,
+                    'Ajouter une catégorie',
+                    '/categories',
+                    'Une catégorie porte déjà ce nom.'
+                );
+                return;
+            }
+
+            error_log('ERREUR AJOUT CATÉGORIE : ' . $e->getMessage());
+            $this->renderCategoryForm(
+                $data,
+                'Ajouter une catégorie',
+                '/categories',
+                'Une erreur est survenue lors de l’ajout de la catégorie.'
+            );
+            return;
+        }
+
+        $_SESSION['categories_notice'] = 'La catégorie a été ajoutée.';
+        $this->app->redirect('/categories');
+    }
+
+    public function editCategory(string $id): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        $categoryId = filter_var($id, FILTER_VALIDATE_INT);
+        $category = $categoryId !== false && $categoryId > 0
+            ? $this->categorie->getById($categoryId)
+            : null;
+
+        if ($category === null) {
+            $this->renderCategoryNotFound();
+            return;
+        }
+
+        $this->renderCategoryForm(
+            $category,
+            'Modifier une catégorie',
+            '/categories/' . $categoryId,
+            null,
+            (int) $categoryId
+        );
+    }
+
+    public function updateCategory(string $id): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        $categoryId = filter_var($id, FILTER_VALIDATE_INT);
+        $category = $categoryId !== false && $categoryId > 0
+            ? $this->categorie->getById($categoryId)
+            : null;
+        if ($category === null) {
+            $this->renderCategoryNotFound();
+            return;
+        }
+
+        $data = $this->categoryData($_POST);
+        if (!$this->verifierCsrf()) {
+            $this->renderCategoryForm(
+                $data,
+                'Modifier une catégorie',
+                '/categories/' . $categoryId,
+                'Votre session a expiré. Veuillez réessayer.',
+                (int) $categoryId
+            );
+            return;
+        }
+
+        $error = $this->validateCategoryData($data, (int) $categoryId);
+        if ($error !== null) {
+            $this->renderCategoryForm(
+                $data,
+                'Modifier une catégorie',
+                '/categories/' . $categoryId,
+                $error,
+                (int) $categoryId
+            );
+            return;
+        }
+
+        try {
+            if (!$this->categorie->update((int) $categoryId, $data)) {
+                $this->renderCategoryNotFound();
+                return;
+            }
+        } catch (PDOException $e) {
+            if ($this->categorie->nameExists($data['nom'], (int) $categoryId)) {
+                $this->renderCategoryForm(
+                    $data,
+                    'Modifier une catégorie',
+                    '/categories/' . $categoryId,
+                    'Une catégorie porte déjà ce nom.',
+                    (int) $categoryId
+                );
+                return;
+            }
+
+            error_log('ERREUR MODIFICATION CATÉGORIE : ' . $e->getMessage());
+            $this->renderCategoryForm(
+                $data,
+                'Modifier une catégorie',
+                '/categories/' . $categoryId,
+                'Une erreur est survenue lors de la modification.',
+                (int) $categoryId
+            );
+            return;
+        }
+
+        $_SESSION['categories_notice'] = 'Les modifications ont été enregistrées.';
+        $this->app->redirect('/categories');
+    }
+
+    private function requireAdmin(): bool
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        if (!isset($_SESSION['auth_user']['id'])) {
+            $this->app->redirect('/connexion');
+            return false;
+        }
+        if (($_SESSION['auth_user']['role'] ?? '') !== 'admin') {
+            $_SESSION['auth_error'] = 'Cette page est réservée aux administrateurs.';
+            $this->app->redirect('/dashboard');
+            return false;
+        }
+
+        return true;
+    }
+
+    private function csrfToken(): string
+    {
+        $token = $_SESSION['csrf_token'] ?? null;
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $_SESSION['csrf_token'] = $token;
+        }
+
+        return $token;
+    }
+
+    private function renderCategoryForm(
+        array $category,
+        string $title,
+        string $action,
+        ?string $error,
+        ?int $categoryId = null
+    ): void {
+        $this->app->render('admin/categories/form', [
+            'category' => $category,
+            'title' => $title,
+            'action' => $action,
+            'error' => $error,
+            'categoryId' => $categoryId,
+            'csrfToken' => $this->csrfToken(),
+            'activePage' => 'categories',
+            'breadcrumbs' => [
+                ['label' => 'Catégories', 'url' => '/categories'],
+                ['label' => $title],
+            ],
+        ]);
+    }
+
+    private function categoryData(array $input): array
+    {
+        return [
+            'nom' => is_string($input['nom'] ?? null) ? trim($input['nom']) : '',
+            'description' => is_string($input['description'] ?? null) ? trim($input['description']) : '',
+        ];
+    }
+
+    private function validateCategoryData(array $data, ?int $exceptId = null): ?string
+    {
+        if ($data['nom'] === '') {
+            return 'Le nom de la catégorie est obligatoire.';
+        }
+
+        $nameLength = function_exists('mb_strlen')
+            ? mb_strlen($data['nom'], 'UTF-8')
+            : strlen($data['nom']);
+        $descriptionLength = function_exists('mb_strlen')
+            ? mb_strlen($data['description'], 'UTF-8')
+            : strlen($data['description']);
+        if ($nameLength > 100 || $descriptionLength > 1000) {
+            return 'Le nom ne doit pas dépasser 100 caractères et la description 1 000 caractères.';
+        }
+
+        if ($this->categorie->nameExists($data['nom'], $exceptId)) {
+            return 'Une catégorie porte déjà ce nom.';
+        }
+
+        return null;
+    }
+
+    private function renderCategoryNotFound(): void
+    {
+        $this->app->response()->status(404);
+        $this->app->render('admin/404/index', [
+            'isAuthenticated' => isset($_SESSION['auth_user']['id']),
+            'message' => 'Cette catégorie est introuvable.',
+        ]);
+    }
+
 
     // public function listProduit(): void{
         

@@ -94,13 +94,12 @@ Vue d'ensemble de tout le travail à faire : cochez une tâche quand elle est te
 
 À cocher quand la page est terminée et que son accès est vérifié pour le rôle.
 
-### Côté administrateur (12 pages)
+### Côté administrateur (11 pages)
 
 - [ ] Tableau de bord (Personne 2)
 - [x] Produits : consulter, ajouter, modifier, supprimer (Personne 1)
 - [ ] Catégories (Personne 2)
 - [ ] Mouvements de stock : tous les mouvements (Personne 2)
-- [ ] Commandes (Personne 2)
 - [x] Utilisateurs : ajouter, modifier, désactiver, consulter (Personne 1)
 - [ ] Corbeille (Personne 2)
 - [ ] Historique (Personne 2)
@@ -117,5 +116,5 @@ Vue d'ensemble de tout le travail à faire : cochez une tâche quand elle est te
 
 ### Accès à bloquer pour l'employé
 
-- [ ] Utilisateurs, catégories, commandes, corbeille et historique refusés, même en saisissant l'adresse directement
+- [ ] Utilisateurs, catégories, corbeille et historique refusés, même en saisissant l'adresse directement
 - [ ] Ajout, modification et suppression de produits refusés côté serveur
