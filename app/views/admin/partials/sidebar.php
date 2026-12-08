@@ -41,12 +41,6 @@
                 <span>Mouvements</span>
             </a>
             <?php if ($isAdmin): ?>
-                <a href="/commandes" <?= ($activePage ?? '') === 'commandes' ? 'aria-current="page"' : '' ?>>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1" />
-                    </svg>
-                    <span>Commandes</span>
-                </a>
                 <a href="/utilisateurs" <?= ($activePage ?? '') === 'utilisateurs' ? 'aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                         <circle cx="9" cy="8" r="4" />

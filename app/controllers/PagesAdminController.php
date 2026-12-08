@@ -9,9 +9,7 @@ class PagesAdminController
     private Engine $app;
 
     private const PAGE_TITLES = [
-        'categories' => 'Catégories',
         'fournisseurs' => 'Fournisseurs',
-        'commandes' => 'Commandes',
         'corbeille' => 'Corbeille',
         'historique' => 'Historique',
     ];
