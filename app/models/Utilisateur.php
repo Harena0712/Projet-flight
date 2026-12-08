@@ -241,7 +241,7 @@ class Utilisateur
     public function getLoginCredentials(string $email): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, prenom, nom, email, mot_de_passe, role
+            'SELECT id, prenom, nom, email, mot_de_passe, role, session_version
              FROM utilisateurs
              WHERE email = :email AND actif = 1 AND deleted_at IS NULL
              LIMIT 1'
@@ -263,6 +263,18 @@ class Utilisateur
         return $stmt->fetchColumn() !== false;
     }
 
+    public function getActiveByEmail(string $email): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, email FROM utilisateurs
+             WHERE email = :email AND actif = 1 AND deleted_at IS NULL
+             LIMIT 1'
+        );
+        $stmt->execute([':email' => $email]);
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     public function updateActivePassword(string $email, string $passwordHash, string $updatedAt): bool
     {
         $stmt = $this->db->prepare(
@@ -273,6 +285,24 @@ class Utilisateur
             ':password' => $passwordHash,
             ':updated_at' => $updatedAt,
             ':email' => $email,
+        ]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    public function updatePasswordAndRevokeSessions(int $id, string $passwordHash, string $updatedAt): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE utilisateurs
+             SET mot_de_passe = :password,
+                 updated_at = :updated_at,
+                 session_version = session_version + 1
+             WHERE id = :id AND actif = 1 AND deleted_at IS NULL'
+        );
+        $stmt->execute([
+            ':password' => $passwordHash,
+            ':updated_at' => $updatedAt,
+            ':id' => $id,
         ]);
 
         return $stmt->rowCount() === 1;

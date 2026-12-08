@@ -353,6 +353,32 @@ button:disabled {
     margin: auto
 }
 
+.not-found-main {
+    display: grid;
+    place-items: center
+}
+
+.not-found-panel {
+    width: min(100%, 720px);
+    margin: 0;
+    text-align: center
+}
+
+.not-found-content {
+    padding: clamp(32px, 6vw, 56px)
+}
+
+.not-found-content h1 {
+    font-size: clamp(40px, 7vw, 64px);
+    margin-bottom: 18px
+}
+
+.not-found-content>p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 16px;
+    margin-bottom: 24px
+}
+
 .page-head {
     display: flex;
     justify-content: space-between;

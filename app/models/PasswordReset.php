@@ -36,22 +36,39 @@ class PasswordReset
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function hasRecentRequest(string $email, string $threshold): bool
+    public function recordRequestIfAllowed(
+        string $requesterHash,
+        string $now,
+        string $threshold,
+        int $limit
+    ): bool
     {
+        $delete = $this->db->prepare(
+            'DELETE FROM password_reset_attempts WHERE created_at < :threshold'
+        );
+        $delete->execute([':threshold' => $threshold]);
+
         $stmt = $this->db->prepare(
-            'SELECT 1 FROM password_resets
-             WHERE email = :email AND created_at >= :threshold
-             LIMIT 1'
+            'INSERT INTO password_reset_attempts (requester_hash, created_at)
+             SELECT :insert_hash, :now
+             WHERE (
+                 SELECT COUNT(*) FROM password_reset_attempts
+                 WHERE requester_hash = :count_hash AND created_at >= :threshold
+             ) < CAST(:limit AS INTEGER)'
         );
         $stmt->execute([
-            ':email' => $email,
+            ':insert_hash' => $requesterHash,
+            ':now' => $now,
+            ':count_hash' => $requesterHash,
             ':threshold' => $threshold,
+            ':limit' => $limit,
         ]);
 
-        return $stmt->fetchColumn() !== false;
+        return $stmt->rowCount() === 1;
     }
 
-    public function replaceForEmail(
+    public function replaceForUser(
+        int $userId,
         string $email,
         string $token,
         string $expiresAt,
@@ -59,14 +76,23 @@ class PasswordReset
     ): void {
         $this->db->beginTransaction();
         try {
-            $delete = $this->db->prepare('DELETE FROM password_resets WHERE email = :email');
-            $delete->execute([':email' => $email]);
+            $invalidate = $this->db->prepare(
+                'UPDATE password_resets SET used_at = :used_at
+                 WHERE (user_id = :user_id OR (user_id IS NULL AND email = :email))
+                   AND used_at IS NULL'
+            );
+            $invalidate->execute([
+                ':used_at' => $createdAt,
+                ':user_id' => $userId,
+                ':email' => $email,
+            ]);
 
             $insert = $this->db->prepare(
-                'INSERT INTO password_resets (email, token_hash, expires_at, created_at)
-                 VALUES (:email, :token_hash, :expires_at, :created_at)'
+                'INSERT INTO password_resets (user_id, email, token_hash, expires_at, created_at)
+                 VALUES (:user_id, :email, :token_hash, :expires_at, :created_at)'
             );
             $insert->execute([
+                ':user_id' => $userId,
                 ':email' => $email,
                 ':token_hash' => hash('sha256', $token),
                 ':expires_at' => $expiresAt,
@@ -88,8 +114,14 @@ class PasswordReset
         }
 
         $stmt = $this->db->prepare(
-            'SELECT email FROM password_resets
-             WHERE token_hash = :token_hash AND used_at IS NULL AND expires_at > :now
+            'SELECT u.id, u.email
+             FROM password_resets AS reset
+             JOIN utilisateurs AS u ON u.id = reset.user_id
+             WHERE reset.token_hash = :token_hash
+               AND reset.used_at IS NULL
+               AND reset.expires_at > :now
+               AND u.actif = 1
+               AND u.deleted_at IS NULL
              LIMIT 1'
         );
         $stmt->execute([
@@ -98,6 +130,20 @@ class PasswordReset
         ]);
 
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function tokenExists(string $token): bool
+    {
+        if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            return false;
+        }
+
+        $stmt = $this->db->prepare(
+            'SELECT 1 FROM password_resets WHERE token_hash = :token_hash LIMIT 1'
+        );
+        $stmt->execute([':token_hash' => hash('sha256', $token)]);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     public function markUsed(string $token, string $usedAt): bool
