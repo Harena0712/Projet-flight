@@ -1,6 +1,6 @@
 let produitsReapprovisionnement = [];
 let pageReapprovisionnement = 1;
-const produitsParPage = 3;
+const produitsParPage = 6;
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -153,11 +153,7 @@ function afficherPageReapprovisionnement() {
 
                 <td>${produit.seuil_minimum}</td>
 
-                <td>
-                    <a href="/stock" class="button">
-                        Voir le stock
-                    </a>
-                </td>
+                
             </tr>
         `;
     }).join('');

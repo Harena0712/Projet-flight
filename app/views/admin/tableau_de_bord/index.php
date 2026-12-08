@@ -45,9 +45,17 @@
                 <div class="stats" id="stock-stats"></div>
                 <div class="split">
                     <section class="panel">
-                        <div class="panel-head">
-                            <h2>Bureau de réorganisation</h2>
-                            <span class="tag amber">Nécessite une attention particulière</span>
+                        <div class="panel-head reorder-panel-head">
+                            <div class="reorder-heading">
+                                <h2>Bureau de réorganisation</h2>
+                                <span class="tag amber">
+                                    Nécessite une attention particulière
+                                </span>
+                            </div>
+
+                            <a href="/stock" class="button">
+                                Voir le stock
+                            </a>
                         </div>
 
                         <div class="table-scroll" tabindex="0" role="region"
@@ -61,7 +69,7 @@
                                         <th scope="col">Produit</th>
                                         <th scope="col">Quantité</th>
                                         <th scope="col">Seuil</th>
-                                        <th scope="col">Action</th>
+                                        
                                     </tr>
                                 </thead>
 
@@ -94,7 +102,7 @@
                 </div>
                 <section class="panel">
                     <div class="panel-head">
-                        <h2>Dernières modifications</h2><a class="button" href="/mouvements">Grand livre</a>
+                        <h2>Dernières modifications</h2><a class="button" href="/mouvements">Voir détails</a>
                     </div>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Latest inventory movements">
                         <table>

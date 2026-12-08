@@ -1947,9 +1947,7 @@ dialog .close {
 }
 
 
-/* =====================================
-   STOCK PAR CATÉGORIE
-===================================== */
+
 
 .category-stock-list {
     display: flex;
@@ -2021,4 +2019,42 @@ dialog .close {
 
 .category-stock-total strong {
     font-size: 15px;
+}
+
+
+
+
+.reorder-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.reorder-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.reorder-heading h2 {
+    margin: 0;
+}
+
+.reorder-panel-head > .button {
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .reorder-panel-head {
+        align-items: flex-start;
+    }
+
+    .reorder-panel-head > .button {
+        width: 100%;
+        text-align: center;
+        justify-content: center;
+    }
 }
