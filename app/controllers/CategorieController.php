@@ -864,38 +864,72 @@ class CategorieController{
     //Afficher les produits présents dans la corbeille.
     //GET /api/corbeille
     
+    
+    
     public function listCorbeille(): void
     {
         try {
-            if (session_status() === PHP_SESSION_NONE) {
-                session_start();
+            // Paramètres de pagination
+            $page = max(1, (int) ($_GET['page'] ?? 1));
+
+            $limit = (int) ($_GET['limit'] ?? 5);
+            $allowedLimits = [5, 10, 20, 50];
+
+            if (!in_array($limit, $allowedLimits, true)) {
+                $limit = 5;
             }
 
-            if (empty($_SESSION['auth_user']['id'])) {
-                $this->app->json([
-                    'success' => false,
-                    'message' => 'Authentification requise.'
-                ], 401);
-                return;
+            // Recherche
+            $search = trim((string) ($_GET['search'] ?? ''));
+
+            // Nombre total de produits supprimés
+            $total = $this->produit->countTrashed($search);
+
+            // Pagination
+            $totalPages = (int) ceil($total / $limit);
+
+            if ($totalPages > 0) {
+                $page = min($page, $totalPages);
+            } else {
+                $page = 1;
             }
 
-            $produits = $this->produit->getTrashed();
+            $offset = ($page - 1) * $limit;
 
-            $this->app->json([
+            // Récupération des produits
+            $produits = $this->produit->getTrashedPagination(
+                $limit,
+                $offset,
+                $search
+            );
+
+            // Réponse JSON
+            \Flight::json([
                 'success' => true,
                 'data' => $produits,
-                'total' => count($produits)
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'totalPages' => $totalPages
+                ]
             ]);
 
         } catch (\Throwable $e) {
-            error_log('ERREUR LISTE CORBEILLE : ' . $e->getMessage());
 
-            $this->app->json([
+            error_log('ERREUR CORBEILLE : ' . $e->getMessage());
+            error_log('FICHIER : ' . $e->getFile());
+            error_log('LIGNE : ' . $e->getLine());
+
+            \Flight::json([
                 'success' => false,
-                'message' => 'Impossible de récupérer la corbeille.'
+                'message' => $e->getMessage()
             ], 500);
         }
     }
+
+
+
 
     
     //Restaurer un produit.

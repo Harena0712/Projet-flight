@@ -349,4 +349,118 @@ class Produit
         }
     }
 
+
+
+    
+    //Récupérer les produits supprimés avec recherche et pagination.
+    
+    
+    public function getTrashedPagination(
+        int $limit,
+        int $offset,
+        string $search = ''
+    ): array {
+        $sql = "
+            SELECT p.*, c.nom AS categorie_nom
+            FROM produits p
+            LEFT JOIN categories c ON c.id = p.categorie_id
+            WHERE p.deleted_at IS NOT NULL
+        ";
+
+        $params = [];
+
+        if ($search !== '') {
+            $sql .= "
+                AND (
+                    CAST(p.id AS TEXT) LIKE :id
+                    OR CAST(p.nom AS TEXT) LIKE :nom
+                    OR CAST(p.description AS TEXT) LIKE :description
+                    OR CAST(c.nom AS TEXT) LIKE :categorie
+                    OR CAST(p.prix AS TEXT) LIKE :prix
+                    OR CAST(p.quantite AS TEXT) LIKE :quantite
+                    OR CAST(p.seuil_minimum AS TEXT) LIKE :seuil
+                )
+            ";
+
+            $term = '%' . $search . '%';
+
+            $params = [
+                ':id' => $term,
+                ':nom' => $term,
+                ':description' => $term,
+                ':categorie' => $term,
+                ':prix' => $term,
+                ':quantite' => $term,
+                ':seuil' => $term
+            ];
+        }
+
+        $sql .= "
+            ORDER BY p.deleted_at DESC, p.id DESC
+            LIMIT :limit OFFSET :offset
+        ";
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, PDO::PARAM_STR);
+        }
+
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+
+    
+    //Compter les produits supprimés selon la recherche.
+    
+    
+    public function countTrashed(string $search = ''): int
+    {
+        $sql = "
+            SELECT COUNT(*)
+            FROM produits p
+            LEFT JOIN categories c ON c.id = p.categorie_id
+            WHERE p.deleted_at IS NOT NULL
+        ";
+
+        $params = [];
+
+        if ($search !== '') {
+            $sql .= "
+                AND (
+                    CAST(p.id AS TEXT) LIKE :id
+                    OR CAST(p.nom AS TEXT) LIKE :nom
+                    OR CAST(p.description AS TEXT) LIKE :description
+                    OR CAST(c.nom AS TEXT) LIKE :categorie
+                    OR CAST(p.prix AS TEXT) LIKE :prix
+                    OR CAST(p.quantite AS TEXT) LIKE :quantite
+                    OR CAST(p.seuil_minimum AS TEXT) LIKE :seuil
+                )
+            ";
+
+            $term = '%' . $search . '%';
+
+            $params = [
+                ':id' => $term,
+                ':nom' => $term,
+                ':description' => $term,
+                ':categorie' => $term,
+                ':prix' => $term,
+                ':quantite' => $term,
+                ':seuil' => $term
+            ];
+        }
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+
 }
