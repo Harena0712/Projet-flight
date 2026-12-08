@@ -1916,3 +1916,32 @@ dialog .close {
     background: #293832;
     color: #edf5f0;
 }
+
+
+/* Pagination du bureau de réorganisation */
+
+#reorder-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    border-top: 1px solid var(--border, #e5e7eb);
+    flex-wrap: wrap;
+}
+
+#reorder-info {
+    font-size: 13px;
+    color: var(--muted, #777);
+}
+
+.pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pagination-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
