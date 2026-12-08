@@ -45,14 +45,14 @@ class Produit
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function delete(int $id): bool
-    {
-        $stmt = $this->db->prepare(
-            'DELETE FROM produits WHERE id = :id'
-        );
+    // public function delete(int $id): bool
+    // {
+    //     $stmt = $this->db->prepare(
+    //         'DELETE FROM produits WHERE id = :id'
+    //     );
 
-        return $stmt->execute([':id' => $id]);
-    }
+    //     return $stmt->execute([':id' => $id]);
+    // }
 
     public function update(int $id, array $data): bool
     {
@@ -233,4 +233,120 @@ class Produit
 
         return (int) $this->db->lastInsertId();
     }
+
+
+
+
+    
+    //Déplacer un produit dans la corbeille.
+    
+    public function moveToTrash(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE produits
+            SET deleted_at = :deleted_at,
+                updated_at = :updated_at
+            WHERE id = :id
+            AND deleted_at IS NULL'
+        );
+
+        $now = gmdate('Y-m-d H:i:s');
+
+        $stmt->execute([
+            ':deleted_at' => $now,
+            ':updated_at' => $now,
+            ':id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    
+    //Récupérer les produits dans la corbeille.
+    
+    public function getTrashed(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT p.*, c.nom AS categorie_nom
+            FROM produits p
+            LEFT JOIN categories c ON c.id = p.categorie_id
+            WHERE p.deleted_at IS NOT NULL
+            ORDER BY p.deleted_at DESC, p.id DESC'
+        );
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    
+    //Restaurer un produit.
+    
+    public function restore(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE produits
+            SET deleted_at = NULL,
+                updated_at = :updated_at
+            WHERE id = :id
+            AND deleted_at IS NOT NULL'
+        );
+
+        $stmt->execute([
+            ':updated_at' => gmdate('Y-m-d H:i:s'),
+            ':id' => $id,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    
+    //Supprimer définitivement un produit et son historique.
+    
+    public function forceDelete(int $id): bool
+    {
+        try {
+            $this->db->beginTransaction();
+
+            // Vérifier que le produit est bien dans la corbeille.
+            $check = $this->db->prepare(
+                'SELECT id FROM produits
+                WHERE id = :id AND deleted_at IS NOT NULL'
+            );
+
+            $check->execute([':id' => $id]);
+
+            if (!$check->fetch(PDO::FETCH_ASSOC)) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // Les mouvements empêchent la suppression à cause de la clé étrangère.
+            $deleteMovements = $this->db->prepare(
+                'DELETE FROM mouvements WHERE produit_id = :id'
+            );
+
+            $deleteMovements->execute([':id' => $id]);
+
+            // Suppression définitive du produit.
+            $deleteProduct = $this->db->prepare(
+                'DELETE FROM produits
+                WHERE id = :id AND deleted_at IS NOT NULL'
+            );
+
+            $deleteProduct->execute([':id' => $id]);
+
+            $deleted = $deleteProduct->rowCount() > 0;
+
+            $this->db->commit();
+
+            return $deleted;
+
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
 }
