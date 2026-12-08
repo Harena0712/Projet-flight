@@ -5,6 +5,7 @@ use app\controllers\PagesAdminController;
 use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
+use app\controllers\DashboardController;
 use app\controllers\ProfilController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
@@ -34,6 +35,11 @@ $router->group('', function(Router $router) {
     $router->get('/dashboard', [
         AuthentificationController::class,
         'dashboard'
+    ]);
+
+    $router->get('/api/dashboard', [
+        AuthentificationController::class,
+        'getDashboardData'
     ]);
 
     $router->get('/stock', [
@@ -101,6 +107,8 @@ $router->group('', function(Router $router) {
 		'/api/mouvements',
 		[MouvementController::class, 'enregistrerMouvement']
 	);
+
+    
 
 }, [
     SecurityHeadersMiddleware::class,
