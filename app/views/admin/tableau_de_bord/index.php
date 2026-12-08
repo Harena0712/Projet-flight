@@ -46,22 +46,43 @@
                 <div class="split">
                     <section class="panel">
                         <div class="panel-head">
-                            <h2>Bureau de réorganisation</h2><span class="tag amber">Nécessite une attention particulière</span>
+                            <h2>Bureau de réorganisation</h2>
+                            <span class="tag amber">Nécessite une attention particulière</span>
                         </div>
+
                         <div class="table-scroll" tabindex="0" role="region"
-                            aria-label="Products at or below their reorder point">
+                            aria-label="Produits à réapprovisionner">
+
                             <table>
-                                <caption>Products at or below their reorder point</caption>
+                                <caption>Produits au niveau ou sous leur seuil minimum</caption>
+
                                 <thead>
                                     <tr>
                                         <th scope="col">Produit</th>
-                                        <th scope="col">À la main</th>
-                                        <th scope="col">Réorganiser à</th>
-                                        <th scope="col">Étape suivante</th>
+                                        <th scope="col">Quantité</th>
+                                        <th scope="col">Seuil</th>
+                                        <th scope="col">Action</th>
                                     </tr>
                                 </thead>
+
                                 <tbody id="reorder-rows"></tbody>
                             </table>
+                        </div>
+
+                        <div class="pagination" id="reorder-pagination">
+                            <span id="reorder-info">Chargement...</span>
+
+                            <div class="pagination-actions">
+                                <button type="button" class="button"
+                                    id="reorder-prev" disabled>
+                                    Précédent
+                                </button>
+
+                                <button type="button" class="button"
+                                    id="reorder-next" disabled>
+                                    Suivant
+                                </button>
+                            </div>
                         </div>
                     </section>
                     <section class="panel">
@@ -80,11 +101,11 @@
                             <caption>Latest inventory movements</caption>
                             <thead>
                                 <tr>
-                                    <th scope="col">Quand</th>
+                                    <th scope="col">Date</th>
                                     <th scope="col">Produit</th>
                                     <th scope="col">Mouvement</th>
                                     <th scope="col">Quantité</th>
-                                    <th scope="col">Balance</th>
+                                    <th scope="col">Reste</th>
                                 </tr>
                             </thead>
                             <tbody id="recent-movements"></tbody>
