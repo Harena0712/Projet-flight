@@ -96,6 +96,9 @@
                     <section class="panel">
                         <div class="panel-head">
                             <h2>Stock par catégorie</h2>
+                            <a href="/categories" class="button">
+                                Voir les catégories
+                            </a>
                         </div>
                         <div class="pad" id="category-value"></div>
                     </section>
