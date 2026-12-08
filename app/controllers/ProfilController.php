@@ -3,17 +3,20 @@
 namespace app\controllers;
 
 use app\models\Utilisateur;
+use app\models\JournalActivite;
 use flight\Engine;
 
 class ProfilController
 {
     private Engine $app;
     private Utilisateur $utilisateurModel;
+    private JournalActivite $journal;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->utilisateurModel = new Utilisateur($app->db());
+        $this->journal = new JournalActivite($app->db());
     }
 
     public function show(): void
@@ -74,9 +77,21 @@ class ProfilController
             return;
         }
 
-        if (!$this->utilisateurModel->updateProfile($userId, $prenom, $nom, $email)) {
-            $this->renderProfile($user, ['profile' => 'Impossible de mettre à jour le profil.']);
-            return;
+        $db = $this->app->db();
+        $db->beginTransaction();
+        try {
+            if (!$this->utilisateurModel->updateProfile($userId, $prenom, $nom, $email)) {
+                $db->rollBack();
+                $this->renderProfile($user, ['profile' => 'Impossible de mettre à jour le profil.']);
+                return;
+            }
+            $this->journal->record('modification', 'utilisateur', $userId, 'Profil personnel modifié.');
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
         }
 
         $_SESSION['auth_user']['prenom'] = $prenom;
@@ -109,9 +124,22 @@ class ProfilController
             return;
         }
 
-        if (!$this->utilisateurModel->updatePreferences((int) $user['id'], $language, (int) $notifications)) {
-            $this->renderProfile($user, ['preferences' => 'Impossible d’enregistrer vos paramètres.']);
-            return;
+        $userId = (int) $user['id'];
+        $db = $this->app->db();
+        $db->beginTransaction();
+        try {
+            if (!$this->utilisateurModel->updatePreferences($userId, $language, (int) $notifications)) {
+                $db->rollBack();
+                $this->renderProfile($user, ['preferences' => 'Impossible d’enregistrer vos paramètres.']);
+                return;
+            }
+            $this->journal->record('preferences', 'utilisateur', $userId, 'Préférences du compte modifiées.');
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
         }
 
         $_SESSION['profile_notice'] = 'Vos paramètres ont été enregistrés.';
@@ -155,9 +183,27 @@ class ProfilController
             return;
         }
 
-        if (!$this->utilisateurModel->updatePasswordById((int) $user['id'], password_hash($newPassword, PASSWORD_DEFAULT))) {
-            $this->renderProfile($user, ['password' => 'Impossible de modifier le mot de passe.']);
-            return;
+        $userId = (int) $user['id'];
+        $db = $this->app->db();
+        $db->beginTransaction();
+        try {
+            if (!$this->utilisateurModel->updatePasswordById($userId, password_hash($newPassword, PASSWORD_DEFAULT))) {
+                $db->rollBack();
+                $this->renderProfile($user, ['password' => 'Impossible de modifier le mot de passe.']);
+                return;
+            }
+            $this->journal->record(
+                'changement_mot_de_passe',
+                'utilisateur',
+                $userId,
+                'Mot de passe modifié depuis le profil.'
+            );
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
         }
 
         session_regenerate_id(true);

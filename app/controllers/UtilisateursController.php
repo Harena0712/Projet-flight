@@ -3,17 +3,20 @@
 namespace app\controllers;
 
 use app\models\Utilisateur;
+use app\models\JournalActivite;
 use flight\Engine;
 
 class UtilisateursController
 {
     protected Engine $app;
     private Utilisateur $utilisateurModel;
+    private JournalActivite $journal;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->utilisateurModel = new Utilisateur($app->db());
+        $this->journal = new JournalActivite($app->db());
     }
 
     public function index(): void
@@ -144,7 +147,26 @@ class UtilisateursController
             return;
         }
 
-        $this->utilisateurModel->createAccount($data);
+        $db = $this->app->db();
+        $db->beginTransaction();
+        try {
+            if (!$this->utilisateurModel->createAccount($data)) {
+                throw new \RuntimeException('Impossible de créer le compte utilisateur.');
+            }
+            $userId = (int) $db->lastInsertId();
+            $this->journal->record(
+                'creation',
+                'utilisateur',
+                $userId,
+                'Compte créé pour « ' . $data['prenom'] . ' ' . $data['nom'] . ' ».'
+            );
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
 
         $_SESSION['users_notice'] = 'L’utilisateur a été ajouté.';
         $this->app->redirect('/utilisateurs');
@@ -228,7 +250,25 @@ class UtilisateursController
             return;
         }
 
-        $this->utilisateurModel->updateAccount($userId, $data);
+        $db = $this->app->db();
+        $db->beginTransaction();
+        try {
+            if (!$this->utilisateurModel->updateAccount($userId, $data)) {
+                throw new \RuntimeException('Impossible de modifier le compte utilisateur.');
+            }
+            $this->journal->record(
+                'modification',
+                'utilisateur',
+                $userId,
+                'Compte de « ' . $existing['prenom'] . ' ' . $existing['nom'] . ' » modifié.'
+            );
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
 
         $_SESSION['users_notice'] = 'Les modifications ont été enregistrées.';
         $this->app->redirect('/utilisateurs/' . $userId);

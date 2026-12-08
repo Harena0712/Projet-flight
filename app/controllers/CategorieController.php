@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\Produit;
 use app\models\Categorie;
+use app\models\JournalActivite;
 use flight\Engine;
 use PDO;
 use PDOException;
@@ -12,6 +13,7 @@ class CategorieController{
     protected Engine $app;
     protected Produit $produit;
     protected Categorie $categorie;
+    protected JournalActivite $journal;
 
     public function __construct(Engine $app)
     {
@@ -20,6 +22,7 @@ class CategorieController{
 
         $this->produit = new Produit($db);
         $this->categorie = new Categorie($db);
+        $this->journal = new JournalActivite($db);
     }
 
 
@@ -140,8 +143,20 @@ class CategorieController{
         }
 
         try {
-            $this->categorie->create($data);
+            $db = \Flight::db();
+            $db->beginTransaction();
+            $categoryId = $this->categorie->create($data);
+            $this->journal->record(
+                'creation',
+                'categorie',
+                $categoryId,
+                'Catégorie « ' . $data['nom'] . ' » créée.'
+            );
+            $db->commit();
         } catch (PDOException $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
             if ($this->categorie->nameExists($data['nom'])) {
                 $this->renderCategoryForm(
                     $data,
@@ -231,11 +246,24 @@ class CategorieController{
         }
 
         try {
+            $db = \Flight::db();
+            $db->beginTransaction();
             if (!$this->categorie->update((int) $categoryId, $data)) {
+                $db->rollBack();
                 $this->renderCategoryNotFound();
                 return;
             }
+            $this->journal->record(
+                'modification',
+                'categorie',
+                (int) $categoryId,
+                'Catégorie « ' . $data['nom'] . ' » modifiée.'
+            );
+            $db->commit();
         } catch (PDOException $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
             if ($this->categorie->nameExists($data['nom'], (int) $categoryId)) {
                 $this->renderCategoryForm(
                     $data,
@@ -545,6 +573,8 @@ class CategorieController{
                 return;
             }
 
+            $db = \Flight::db();
+            $db->beginTransaction();
             $id = $this->produit->create([
                 'nom' => $nom,
                 'description' => $description,
@@ -553,6 +583,13 @@ class CategorieController{
                 'quantite' => $quantite,
                 'seuil_minimum' => $seuil
             ]);
+            $this->journal->record(
+                'creation',
+                'produit',
+                $id,
+                'Produit « ' . $nom . ' » créé.'
+            );
+            $db->commit();
 
             $this->app->json([
                 'success' => true,
@@ -561,6 +598,9 @@ class CategorieController{
             ], 201);
 
         } catch (\Throwable $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
             error_log('ERREUR AJOUT PRODUIT : ' . $e->getMessage());
 
             $this->app->json([
@@ -635,6 +675,8 @@ class CategorieController{
                 return;
             }
 
+            $db = \Flight::db();
+            $db->beginTransaction();
             $modifie = $this->produit->update($id, [
                 'nom' => $nom,
                 'description' => $description,
@@ -645,12 +687,20 @@ class CategorieController{
             ]);
 
             if (!$modifie) {
+                $db->rollBack();
                 $this->app->json([
                     'success' => false,
                     'message' => 'Impossible de modifier ce produit.'
                 ], 404);
                 return;
             }
+            $this->journal->record(
+                'modification',
+                'produit',
+                (int) $id,
+                'Produit « ' . $nom . ' » modifié.'
+            );
+            $db->commit();
 
             $this->app->json([
                 'success' => true,
@@ -658,6 +708,9 @@ class CategorieController{
             ]);
 
         } catch (\Throwable $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
             error_log('ERREUR MODIFICATION PRODUIT : ' . $e->getMessage());
 
             $this->app->json([
@@ -691,6 +744,21 @@ class CategorieController{
                 return;
             }
 
+            $product = $this->produit->getById((int) $id);
+            if ($product === null) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Produit introuvable ou suppression impossible.'
+                ], 404);
+                return;
+            }
+
+            $db = \Flight::db();
+            $db->beginTransaction();
+            $supprime = $this->produit->delete((int) $id);
+
+            if (!$supprime) {
+                $db->rollBack();
             $deplace = $this->produit->moveToTrash($id);
 
             if (!$deplace) {
@@ -700,6 +768,13 @@ class CategorieController{
                 ], 404);
                 return;
             }
+            $this->journal->record(
+                'suppression',
+                'produit',
+                (int) $id,
+                'Produit « ' . $product['nom'] . ' » supprimé.'
+            );
+            $db->commit();
 
             $this->app->json([
                 'success' => true,
@@ -707,7 +782,10 @@ class CategorieController{
             ]);
 
         } catch (\Throwable $e) {
-            error_log('ERREUR CORBEILLE PRODUIT : ' . $e->getMessage());
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('ERREUR SUPPRESSION PRODUIT : ' . $e->getMessage());
 
             $this->app->json([
                 'success' => false,
@@ -835,6 +913,13 @@ class CategorieController{
             ]);
 
             $mouvementId = (int) $db->lastInsertId();
+            $this->journal->record(
+                $type === 'entree' ? 'mouvement_entree' : 'mouvement_sortie',
+                'mouvement',
+                $mouvementId,
+                ($type === 'entree' ? 'Entrée' : 'Sortie') . ' de ' . $quantite . ' unité(s) pour le produit « ' . $produit['nom'] . ' »'
+                    . ($commentaire !== '' ? ' — ' . $commentaire : '')
+            );
 
             $db->commit();
 

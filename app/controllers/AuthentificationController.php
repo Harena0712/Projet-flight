@@ -201,6 +201,14 @@ class AuthentificationController
             $this->renderResetPassword($token);
             return;
         }
+        $this->journal->record(
+            'reinitialisation_mot_de_passe',
+            'utilisateur',
+            (int) $reset['id'],
+            'Mot de passe réinitialisé via le lien de récupération.',
+            $reset,
+            $now
+        );
         $db->commit();
 
         if ((int) ($_SESSION['auth_user']['id'] ?? 0) === (int) $reset['id']) {

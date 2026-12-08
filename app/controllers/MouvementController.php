@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\Produit;
 use app\models\Categorie;
+use app\models\JournalActivite;
 use flight\Engine;
 use PDO;
 use Throwable;
@@ -14,6 +15,7 @@ class MouvementController
     protected Produit $produit;
     protected Categorie $categorie;
     protected \app\models\Mouvement $mouvement;
+    protected JournalActivite $journal;
     protected PDO $db;
 
     public function __construct(Engine $app)
@@ -24,6 +26,7 @@ class MouvementController
         $this->produit = new Produit($this->db);
         $this->categorie = new Categorie($this->db);
         $this->mouvement = new \app\models\Mouvement($this->db);
+        $this->journal = new JournalActivite($this->db);
     }
 
     
@@ -332,6 +335,13 @@ class MouvementController
             ]);
 
             $mouvementId = (int) $this->db->lastInsertId();
+            $this->journal->record(
+                $type === 'entree' ? 'mouvement_entree' : 'mouvement_sortie',
+                'mouvement',
+                $mouvementId,
+                ($type === 'entree' ? 'Entrée' : 'Sortie') . ' de ' . $quantite . ' unité(s) pour le produit « ' . $produit['nom'] . ' »'
+                    . ($commentaire !== '' ? ' — ' . $commentaire : '')
+            );
 
             $this->db->commit();
 
