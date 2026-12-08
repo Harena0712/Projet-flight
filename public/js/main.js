@@ -436,14 +436,14 @@ function pageSuivante()
 
 
 // SUPPRESSION (à connecter à la vraie route DELETE)
+
+
 async function supprimerProduit(id) {
     const confirmation = confirm(
-        'Voulez-vous vraiment supprimer ce produit ? Cette action est irréversible.'
+        'Déplacer ce produit dans la corbeille ? Vous pourrez le restaurer plus tard.'
     );
 
-    if (!confirmation) {
-        return;
-    }
+    if (!confirmation) return;
 
     try {
         const formData = new FormData();
@@ -467,12 +467,13 @@ async function supprimerProduit(id) {
 
         const resultat = await response.json();
 
-        if (!response.ok) {
-            throw new Error(resultat.message || 'Erreur de suppression.');
+        if (!response.ok || resultat.success === false) {
+            throw new Error(
+                resultat.message || 'Impossible de déplacer le produit.'
+            );
         }
 
-        alert(resultat.message);
-
+        alert(resultat.message || 'Produit déplacé dans la corbeille.');
         chargerProduits(1);
 
     } catch (error) {
@@ -480,6 +481,8 @@ async function supprimerProduit(id) {
         alert(error.message);
     }
 }
+
+
 
 // Ouvrir le formulaire avec les informations du produit
 function ouvrirModificationProduit(produit) {

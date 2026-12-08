@@ -669,6 +669,7 @@ class CategorieController{
 
 
     //supprimer un produir
+    
     public function deleteProduit(): void
     {
         try {
@@ -690,30 +691,31 @@ class CategorieController{
                 return;
             }
 
-            $supprime = $this->produit->delete($id);
+            $deplace = $this->produit->moveToTrash($id);
 
-            if (!$supprime) {
+            if (!$deplace) {
                 $this->app->json([
                     'success' => false,
-                    'message' => 'Produit introuvable ou suppression impossible.'
+                    'message' => 'Produit introuvable ou déjà présent dans la corbeille.'
                 ], 404);
                 return;
             }
 
             $this->app->json([
                 'success' => true,
-                'message' => 'Produit supprimé avec succès.'
+                'message' => 'Produit déplacé dans la corbeille.'
             ]);
 
         } catch (\Throwable $e) {
-            error_log('ERREUR SUPPRESSION PRODUIT : ' . $e->getMessage());
+            error_log('ERREUR CORBEILLE PRODUIT : ' . $e->getMessage());
 
             $this->app->json([
                 'success' => false,
-                'message' => 'Une erreur est survenue lors de la suppression.'
+                'message' => 'Une erreur est survenue lors du déplacement du produit.'
             ], 500);
         }
     }
+
 
     public function enregistrerMouvement(): void
     {
@@ -854,4 +856,197 @@ class CategorieController{
             );
         }
     }
+
+
+
+
+    
+    //Afficher les produits présents dans la corbeille.
+    //GET /api/corbeille
+    
+    
+    
+    public function listCorbeille(): void
+    {
+        try {
+            // Paramètres de pagination
+            $page = max(1, (int) ($_GET['page'] ?? 1));
+
+            $limit = (int) ($_GET['limit'] ?? 5);
+            $allowedLimits = [5, 10, 20, 50];
+
+            if (!in_array($limit, $allowedLimits, true)) {
+                $limit = 5;
+            }
+
+            // Recherche
+            $search = trim((string) ($_GET['search'] ?? ''));
+
+            // Nombre total de produits supprimés
+            $total = $this->produit->countTrashed($search);
+
+            // Pagination
+            $totalPages = (int) ceil($total / $limit);
+
+            if ($totalPages > 0) {
+                $page = min($page, $totalPages);
+            } else {
+                $page = 1;
+            }
+
+            $offset = ($page - 1) * $limit;
+
+            // Récupération des produits
+            $produits = $this->produit->getTrashedPagination(
+                $limit,
+                $offset,
+                $search
+            );
+
+            // Réponse JSON
+            \Flight::json([
+                'success' => true,
+                'data' => $produits,
+                'pagination' => [
+                    'page' => $page,
+                    'limit' => $limit,
+                    'total' => $total,
+                    'totalPages' => $totalPages
+                ]
+            ]);
+
+        } catch (\Throwable $e) {
+
+            error_log('ERREUR CORBEILLE : ' . $e->getMessage());
+            error_log('FICHIER : ' . $e->getFile());
+            error_log('LIGNE : ' . $e->getLine());
+
+            \Flight::json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+
+
+
+    
+    //Restaurer un produit.
+    //POST /api/corbeille/restaurer
+    
+    public function restaurerProduit(): void
+    {
+        try {
+            if (!$this->verifierCsrf()) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Jeton CSRF invalide. Actualisez la page.'
+                ], 403);
+                return;
+            }
+
+            $id = filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT);
+
+            if ($id === false || $id <= 0) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Identifiant du produit invalide.'
+                ], 400);
+                return;
+            }
+
+            $restaure = $this->produit->restore($id);
+
+            if (!$restaure) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Produit introuvable dans la corbeille.'
+                ], 404);
+                return;
+            }
+
+            $this->app->json([
+                'success' => true,
+                'message' => 'Produit restauré avec succès.'
+            ]);
+
+        } catch (\Throwable $e) {
+            error_log('ERREUR RESTAURATION PRODUIT : ' . $e->getMessage());
+
+            $this->app->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la restauration.'
+            ], 500);
+        }
+    }
+
+    
+    //Supprimer définitivement un produit.
+    //POST /api/corbeille/supprimer-definitivement
+    
+    public function supprimerDefinitivementProduit(): void
+    {
+        try {
+            if (!$this->verifierCsrf()) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Jeton CSRF invalide. Actualisez la page.'
+                ], 403);
+                return;
+            }
+
+            $id = filter_var($_POST['id'] ?? '', FILTER_VALIDATE_INT);
+
+            if ($id === false || $id <= 0) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Identifiant du produit invalide.'
+                ], 400);
+                return;
+            }
+
+            $supprime = $this->produit->forceDelete($id);
+
+            if (!$supprime) {
+                $this->app->json([
+                    'success' => false,
+                    'message' => 'Produit introuvable dans la corbeille.'
+                ], 404);
+                return;
+            }
+
+            $this->app->json([
+                'success' => true,
+                'message' => 'Produit et historique supprimés définitivement.'
+            ]);
+
+        } catch (\Throwable $e) {
+            error_log('ERREUR SUPPRESSION DEFINITIVE : ' . $e->getMessage());
+
+            $this->app->json([
+                'success' => false,
+                'message' => 'Une erreur est survenue lors de la suppression définitive.'
+            ], 500);
+        }
+    }
+
+
+    public function showCorbeille(): void
+    {
+        if (!$this->requireAdmin()) {
+            return;
+        }
+
+        $this->app->render('admin/corbeille/index', [
+            'csrfToken' => $this->csrfToken(),
+            'activePage' => 'corbeille',
+            'pageTitle' => 'Corbeille',
+            'breadcrumbs' => [
+                ['label' => 'Corbeille', 'url' => '/corbeille'],
+            ],
+        ]);
+    }
+
+
 }
