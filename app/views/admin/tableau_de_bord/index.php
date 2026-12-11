@@ -43,6 +43,34 @@
                     
                 </noscript>
                 <div class="stats" id="stock-stats"></div>
+                <section class="panel order-evolution-panel" aria-labelledby="order-evolution-title">
+                    <div class="panel-head order-evolution-head">
+                        <div>
+                            <h2 id="order-evolution-title">Commandes reçues</h2>
+                            <p class="muted">Évolution du nombre de commandes enregistrées.</p>
+                        </div>
+                        <label class="period-control" for="order-period">
+                            Période
+                            <select id="order-period" name="periode">
+                                <option value="7">7 derniers jours</option>
+                                <option value="30">30 derniers jours</option>
+                                <option value="90">90 derniers jours</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="order-evolution-content">
+                        <div class="orders-today" aria-live="polite">
+                            <p class="eyebrow">Commandes du jour</p>
+                            <strong id="orders-today-value">—</strong>
+                            <p class="muted">Commandes reçues aujourd'hui</p>
+                        </div>
+                        <div class="order-chart-scroll" tabindex="0" role="region"
+                            aria-label="Graphique de l'évolution des commandes">
+                            <div class="order-chart" id="order-evolution-chart" role="list"
+                                aria-label="Nombre de commandes reçues chaque jour"></div>
+                        </div>
+                    </div>
+                </section>
                 <div class="split">
                     <section class="panel">
                         <div class="panel-head reorder-panel-head">

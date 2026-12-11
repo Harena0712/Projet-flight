@@ -297,8 +297,60 @@ class AuthentificationController
             return;
         }
 
+        $periodParam = $_GET['periode'] ?? '7';
+        $period = is_string($periodParam)
+            ? filter_var($periodParam, FILTER_VALIDATE_INT)
+            : false;
+
+        if (!in_array($period, [7, 30, 90], true)) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Période invalide.'
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
         try {
             $db = $this->app->db();
+            $today = new \DateTimeImmutable('today', new \DateTimeZone('UTC'));
+            $todayDate = $today->format('Y-m-d');
+            $tomorrowDate = $today->modify('+1 day')->format('Y-m-d');
+            $startDate = $today->modify('-' . ($period - 1) . ' days')->format('Y-m-d');
+
+            $ordersTodayStatement = $db->prepare(
+                'SELECT COUNT(*) FROM commandes
+                 WHERE date_commande >= :today AND date_commande < :tomorrow'
+            );
+            $ordersTodayStatement->execute([
+                ':today' => $todayDate,
+                ':tomorrow' => $tomorrowDate,
+            ]);
+            $ordersToday = (int) $ordersTodayStatement->fetchColumn();
+
+            $ordersByDayStatement = $db->prepare(
+                'SELECT DATE(date_commande) AS jour, COUNT(*) AS total
+                 FROM commandes
+                 WHERE date_commande >= :start_date AND date_commande < :end_date
+                 GROUP BY DATE(date_commande)'
+            );
+            $ordersByDayStatement->execute([
+                ':start_date' => $startDate,
+                ':end_date' => $tomorrowDate,
+            ]);
+            $ordersByDay = [];
+            foreach ($ordersByDayStatement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $ordersByDay[$row['jour']] = (int) $row['total'];
+            }
+
+            $orderEvolution = [];
+            for ($offset = $period - 1; $offset >= 0; $offset--) {
+                $date = $today->modify('-' . $offset . ' days')->format('Y-m-d');
+                $orderEvolution[] = [
+                    'date' => $date,
+                    'total' => $ordersByDay[$date] ?? 0,
+                ];
+            }
 
             // Statistiques générales
             $sqlStats = "
@@ -399,6 +451,12 @@ class AuthentificationController
                     'quantite_totale' => (int) $stats['quantite_totale'],
                     'produits_faibles' => (int) $stats['produits_faibles'],
                     'produits_rupture' => (int) $stats['produits_rupture']
+                ],
+
+                'commandes' => [
+                    'aujourd_hui' => $ordersToday,
+                    'periode' => $period,
+                    'evolution' => $orderEvolution,
                 ],
 
                 'reapprovisionnement' => $reapprovisionnement,

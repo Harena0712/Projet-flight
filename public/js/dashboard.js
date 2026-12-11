@@ -6,6 +6,8 @@ const produitsParPage = 6;
 document.addEventListener('DOMContentLoaded', () => {
     chargerDashboard();
 
+    document.getElementById('order-period').addEventListener('change', chargerDashboard);
+
     document.getElementById('reorder-prev').addEventListener('click', () => {
         if (pageReapprovisionnement > 1) {
             pageReapprovisionnement--;
@@ -27,7 +29,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function chargerDashboard() {
     try {
-        const response = await fetch('/api/dashboard', {
+        const period = document.getElementById('order-period').value;
+        const dashboardUrl = new URL('/api/dashboard', window.location.origin);
+        dashboardUrl.searchParams.set('periode', period);
+        const dashboardResponse = await fetch(dashboardUrl, {
             method: 'GET',
             credentials: 'same-origin',
             headers: {
@@ -35,17 +40,18 @@ async function chargerDashboard() {
             }
         });
 
-        if (!response.ok) {
-            throw new Error(`Erreur HTTP ${response.status}`);
+        if (!dashboardResponse.ok) {
+            throw new Error(`Erreur HTTP ${dashboardResponse.status}`);
         }
 
-        const data = await response.json();
+        const data = await dashboardResponse.json();
 
         if (!data.success) {
             throw new Error(data.message || 'Erreur de chargement');
         }
 
         afficherStatistiques(data.stats);
+        afficherEvolutionCommandes(data.commandes);
         afficherReapprovisionnement(data.reapprovisionnement);
         afficherDerniersMouvements(data.mouvements);
         afficherStockParCategorie(data.categories);
@@ -55,6 +61,10 @@ async function chargerDashboard() {
 
         document.getElementById('stock-stats').innerHTML =
             '<p class="empty">Impossible de charger les statistiques.</p>';
+
+        document.getElementById('orders-today-value').textContent = '—';
+        document.getElementById('order-evolution-chart').innerHTML =
+            '<p class="empty">Impossible de charger l’évolution des commandes.</p>';
 
         document.getElementById('reorder-rows').innerHTML =
             '<tr><td colspan="4">Impossible de charger les produits.</td></tr>';
@@ -99,6 +109,43 @@ function afficherStatistiques(stats) {
             </div>
         </article>
     `).join('');
+}
+
+function afficherEvolutionCommandes(commandes) {
+    const todayValue = document.getElementById('orders-today-value');
+    const chart = document.getElementById('order-evolution-chart');
+    const evolution = commandes.evolution;
+
+    todayValue.textContent = Number(commandes.aujourd_hui).toLocaleString('fr-FR');
+
+    if (!Array.isArray(evolution) || evolution.length === 0) {
+        chart.innerHTML = '<p class="empty">Aucune donnée de commande pour cette période.</p>';
+        return;
+    }
+
+    const maxTotal = Math.max(...evolution.map(point => Number(point.total) || 0));
+    chart.style.setProperty('--chart-width', `${evolution.length * 28}px`);
+    chart.innerHTML = evolution.map(point => {
+        const total = Math.max(0, Number(point.total) || 0);
+        const hauteur = maxTotal > 0 ? Math.max(4, (total / maxTotal) * 100) : 2;
+        const date = new Date(`${point.date}T00:00:00Z`);
+        const dateLabel = Number.isNaN(date.getTime())
+            ? echapperHTML(point.date)
+            : date.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                timeZone: 'UTC'
+            });
+        const accessibleLabel = `${dateLabel} : ${total} commande(s)`;
+
+        return `
+            <div class="order-chart-item" role="listitem" aria-label="${accessibleLabel}" title="${accessibleLabel}">
+                <span>${total}</span>
+                <i style="height: ${hauteur}%"></i>
+                <small>${dateLabel}</small>
+            </div>
+        `;
+    }).join('');
 }
 
 function afficherReapprovisionnement(produits) {

@@ -63,6 +63,8 @@ Le jeu de démonstration contient :
 
 Depuis **Commandes reçues**, un utilisateur authentifié peut saisir un fournisseur et une ou plusieurs lignes de produits avec les quantités réceptionnées. Un nouveau fournisseur est enregistré automatiquement s’il n’existe pas encore. La réception, les augmentations de stock, les mouvements d’entrée et les lignes de commande sont enregistrés dans une même transaction; une erreur annule l’ensemble de l’opération. La gestion de la liste des fournisseurs est réservée aux administrateurs.
 
+Chaque ligne mémorise aussi son prix unitaire au moment de la réception, prérempli avec le prix du produit mais modifiable. Le total de la commande est calculé à partir des prix et quantités enregistrés et reste indépendant des changements ultérieurs du prix catalogue.
+
 La page **Historique** de l’administration liste les mouvements de stock, créations, modifications, suppressions et changements de paramètres, avec l’auteur et la date. Les connexions et déconnexions n’y sont pas enregistrées. La migration `009_CreateJournalActivites` importe les mouvements et suppressions déjà enregistrés; les autres modifications passées ne peuvent pas être reconstituées.
 
 ### Commandes de base de données

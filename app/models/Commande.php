@@ -16,7 +16,7 @@ class Commande
     public function getProducts(): array
     {
         $stmt = $this->db->query(
-            'SELECT id, nom, quantite FROM produits
+            'SELECT id, nom, quantite, prix FROM produits
              WHERE deleted_at IS NULL
              ORDER BY nom COLLATE NOCASE ASC, id ASC'
         );
@@ -27,7 +27,7 @@ class Commande
     public function getActiveProduct(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, nom FROM produits WHERE id = :id AND deleted_at IS NULL'
+            'SELECT id, nom, prix FROM produits WHERE id = :id AND deleted_at IS NULL'
         );
         $stmt->execute([':id' => $id]);
 
@@ -71,13 +71,14 @@ class Commande
         int $productId,
         string $productName,
         int $quantity,
+        string $unitPrice,
         int $movementId
     ): void {
         $stmt = $this->db->prepare(
             'INSERT INTO commande_lignes (
-                commande_id, produit_id, produit_nom, quantite, mouvement_id
+                commande_id, produit_id, produit_nom, quantite, prix_unitaire, mouvement_id
              ) VALUES (
-                :commande_id, :produit_id, :produit_nom, :quantite, :mouvement_id
+                :commande_id, :produit_id, :produit_nom, :quantite, :prix_unitaire, :mouvement_id
              )'
         );
         $stmt->execute([
@@ -85,6 +86,7 @@ class Commande
             ':produit_id' => $productId,
             ':produit_nom' => $productName,
             ':quantite' => $quantity,
+            ':prix_unitaire' => $unitPrice,
             ':mouvement_id' => $movementId,
         ]);
     }
@@ -118,7 +120,8 @@ class Commande
         $stmt = $this->db->prepare(
             'SELECT c.id, c.reference, c.date_commande, f.nom AS fournisseur_nom,
                     u.prenom AS utilisateur_prenom, u.nom AS utilisateur_nom,
-                    COUNT(cl.id) AS lignes_count, COALESCE(SUM(cl.quantite), 0) AS quantite_totale
+                    COUNT(cl.id) AS lignes_count, COALESCE(SUM(cl.quantite), 0) AS quantite_totale,
+                    COALESCE(SUM(cl.quantite * cl.prix_unitaire), 0) AS total
              FROM commandes AS c
              INNER JOIN fournisseurs AS f ON f.id = c.fournisseur_id
              LEFT JOIN utilisateurs AS u ON u.id = c.utilisateur_id
@@ -162,7 +165,9 @@ class Commande
         $lines = $this->db->prepare(
             'SELECT cl.id, cl.produit_id, cl.produit_nom,
                     COALESCE(p.nom, cl.produit_nom) AS nom_affiche,
-                    cl.quantite, cl.mouvement_id
+                    cl.quantite, cl.prix_unitaire,
+                    cl.quantite * cl.prix_unitaire AS total_ligne,
+                    cl.mouvement_id
              FROM commande_lignes AS cl
              LEFT JOIN produits AS p ON p.id = cl.produit_id
              WHERE cl.commande_id = :commande_id
@@ -170,6 +175,10 @@ class Commande
         );
         $lines->execute([':commande_id' => $id]);
         $commande['lignes'] = $lines->fetchAll(PDO::FETCH_ASSOC);
+        $commande['total'] = array_sum(array_map(
+            static fn(array $line): float => (float) $line['total_ligne'],
+            $commande['lignes']
+        ));
 
         return $commande;
     }

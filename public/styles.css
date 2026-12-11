@@ -1196,7 +1196,7 @@ footer {
 
 .order-line-row {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr) auto;
+    grid-template-columns: minmax(0, 2fr) minmax(120px, 0.8fr) minmax(150px, 1fr) auto;
     align-items: end;
     gap: 14px;
     padding: 16px;
@@ -1230,6 +1230,21 @@ footer {
 .order-summary dd {
     margin: 4px 0 0;
     color: #26374c;
+}
+
+.order-total {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
+    margin-top: 20px;
+    padding: 18px 0;
+    border-top: 2px solid #e1e5eb;
+    color: #03224C;
+}
+
+.order-total strong {
+    font-size: 1.25rem;
 }
 
 .order-detail-card + .order-detail-card,

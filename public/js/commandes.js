@@ -20,6 +20,25 @@
                 removeButton.disabled = lines.length === 1;
             }
         });
+        updateTotal();
+    };
+
+    const updateTotal = () => {
+        let total = 0;
+        container.querySelectorAll('.order-line-row').forEach((line) => {
+            const quantity = Number(line.querySelector('[name$="[quantite]"]')?.value);
+            const price = Number(line.querySelector('[name$="[prix_unitaire]"]')?.value);
+            if (Number.isFinite(quantity) && Number.isFinite(price) && quantity > 0 && price >= 0) {
+                total += quantity * price;
+            }
+        });
+        const totalElement = document.getElementById('order-total');
+        if (totalElement) {
+            totalElement.textContent = `${total.toLocaleString('fr-FR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            })} Ar`;
+        }
     };
 
     addButton.addEventListener('click', () => {
@@ -50,6 +69,24 @@
         }
         removeButton.closest('.order-line-row').remove();
         updateControls();
+    });
+
+    container.addEventListener('input', (event) => {
+        if (event.target.matches('[name$="[quantite]"], [name$="[prix_unitaire]"]')) {
+            updateTotal();
+        }
+    });
+
+    container.addEventListener('change', (event) => {
+        if (!event.target.matches('select[name$="[produit_id]"]')) {
+            return;
+        }
+        const priceInput = event.target.closest('.order-line-row').querySelector('[name$="[prix_unitaire]"]');
+        const selectedOption = event.target.selectedOptions[0];
+        if (priceInput && selectedOption?.dataset.price) {
+            priceInput.value = selectedOption.dataset.price;
+            updateTotal();
+        }
     });
 
     form.addEventListener('submit', () => {

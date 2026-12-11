@@ -80,7 +80,9 @@ Le schéma relie les produits à leur catégorie et impose des valeurs non néga
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-Non applicable : EasyStock ne comporte pas de commandes ni de lignes de commande. Pour les mouvements, le stock est mis à jour avec l'enregistrement du mouvement dans une transaction. Aucun calcul de total de commande n'est donc présent.
+Le total est calculé en additionnant, pour chaque ligne, le prix unitaire multiplié par la quantité reçue.
+Le prix unitaire est enregistré dans la ligne au moment de la réception, même s'il est modifié par rapport au prix catalogue.
+Cette copie conserve le prix réellement payé et garantit que le total historique ne change pas si le prix du produit évolue ensuite.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
@@ -100,7 +102,9 @@ Non réalisé : il n'existe pas de commandes dans ce dépôt. La règle d'accès
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-La recherche, le tri et les filtres sont présents dans les listes de produits; les mouvements proposent notamment recherche et filtre par type. Le chemin complet entre les paramètres de page et la requête SQL n'a pas été documenté ici. À compléter après vérification du code et un essai manuel.
+La page Stock envoie la recherche, la catégorie et l'état du stock dans les paramètres GET de `/api/produits`.
+Le contrôleur valide ces paramètres puis les transmet au modèle `Produit`, qui construit les conditions de recherche, catégorie et quantité.
+Le modèle exécute une requête SQL préparée avec les paramètres liés, puis renvoie les résultats paginés à la page.
 
 **Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** Non réalisé ou non documenté.
 

@@ -51,6 +51,8 @@
                                 <tr>
                                     <th scope="col">Produit</th>
                                     <th scope="col">Quantité reçue</th>
+                                    <th scope="col">Prix unitaire</th>
+                                    <th scope="col">Total ligne</th>
                                     <th scope="col">Mouvement d’entrée</th>
                                 </tr>
                             </thead>
@@ -59,10 +61,19 @@
                                     <tr>
                                         <td><?= htmlspecialchars($ligne['nom_affiche'], ENT_QUOTES, 'UTF-8') ?></td>
                                         <td><?= (int) $ligne['quantite'] ?></td>
+                                        <td><?= number_format((float) $ligne['prix_unitaire'], 2, ',', ' ') ?> Ar</td>
+                                        <td><?= number_format((float) $ligne['total_ligne'], 2, ',', ' ') ?> Ar</td>
                                         <td><?= $ligne['mouvement_id'] === null ? 'Mouvement supprimé' : '#' . (int) $ligne['mouvement_id'] ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="3" scope="row">Total de la commande</th>
+                                    <th><?= number_format((float) $commande['total'], 2, ',', ' ') ?> Ar</th>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
                         </table>
                     </div>
                 </section>

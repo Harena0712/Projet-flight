@@ -224,13 +224,14 @@ class DemoSeeder extends Seeder
 
             foreach ($order['lignes'] as $line) {
                 $productQuery = $this->db->prepare(
-                    'SELECT nom FROM produits WHERE id = :id AND deleted_at IS NULL'
+                    'SELECT nom, prix FROM produits WHERE id = :id AND deleted_at IS NULL'
                 );
                 $productQuery->execute([':id' => $line['produit_id']]);
-                $productName = $productQuery->fetchColumn();
-                if ($productName === false) {
+                $product = $productQuery->fetch(\PDO::FETCH_ASSOC);
+                if ($product === false) {
                     throw new \RuntimeException('Produit de démonstration introuvable.');
                 }
+                $productName = $product['nom'];
 
                 $date = $order['date_commande'];
                 $supplierName = $suppliers[$order['fournisseur_id'] - 1]['nom'];
@@ -266,15 +267,16 @@ class DemoSeeder extends Seeder
                 $movementId = (int) $this->db->lastInsertId();
                 $this->db->prepare(
                     'INSERT INTO commande_lignes (
-                        commande_id, produit_id, produit_nom, quantite, mouvement_id
+                        commande_id, produit_id, produit_nom, quantite, prix_unitaire, mouvement_id
                      ) VALUES (
-                        :commande_id, :produit_id, :produit_nom, :quantite, :mouvement_id
+                        :commande_id, :produit_id, :produit_nom, :quantite, :prix_unitaire, :mouvement_id
                      )'
                 )->execute([
                     ':commande_id' => $orderId,
                     ':produit_id' => $line['produit_id'],
                     ':produit_nom' => $productName,
                     ':quantite' => $quantity,
+                    ':prix_unitaire' => $product['prix'],
                     ':mouvement_id' => $movementId,
                 ]);
 

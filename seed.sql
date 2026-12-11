@@ -314,10 +314,10 @@ INSERT INTO "mouvements" ("id", "produit_id", "utilisateur_id", "type", "quantit
 INSERT INTO "mouvements" ("id", "produit_id", "utilisateur_id", "type", "quantite", "commentaire", "date_mouvement", "created_at") VALUES (134, 1, 2, 'entree', 2, 'Réception CMD-000002 — fournisseur : Tech Mada Distribution — Réception de matériel informatique.', '2026-12-07 10:30:27', '2026-12-07 10:30:27');
 INSERT INTO "mouvements" ("id", "produit_id", "utilisateur_id", "type", "quantite", "commentaire", "date_mouvement", "created_at") VALUES (135, 2, 2, 'entree', 8, 'Réception CMD-000002 — fournisseur : Tech Mada Distribution — Réception de matériel informatique.', '2026-12-07 10:30:27', '2026-12-07 10:30:27');
 
-INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "mouvement_id") VALUES (1, 1, 6, 'Ramette papier A4', 10, 132);
-INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "mouvement_id") VALUES (2, 1, 7, 'Stylos bille bleus (x50)', 5, 133);
-INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "mouvement_id") VALUES (3, 2, 1, 'Ordinateur portable 15"', 2, 134);
-INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "mouvement_id") VALUES (4, 2, 2, 'Souris sans fil', 8, 135);
+INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "prix_unitaire", "mouvement_id") VALUES (1, 1, 6, 'Ramette papier A4', 10, 14000, 132);
+INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "prix_unitaire", "mouvement_id") VALUES (2, 1, 7, 'Stylos bille bleus (x50)', 5, 22000, 133);
+INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "prix_unitaire", "mouvement_id") VALUES (3, 2, 1, 'Ordinateur portable 15"', 2, 1850000, 134);
+INSERT INTO "commande_lignes" ("id", "commande_id", "produit_id", "produit_nom", "quantite", "prix_unitaire", "mouvement_id") VALUES (4, 2, 2, 'Souris sans fil', 8, 25000, 135);
 
 INSERT INTO "journal_activites" ("id", "action", "entity_type", "entity_id", "description", "utilisateur_id", "utilisateur_nom", "utilisateur_email", "utilisateur_role", "created_at") VALUES (134, 'mouvement_entree', 'mouvement', 132, 'Entrée de 10 unité(s) pour le produit « Ramette papier A4 » — Réception CMD-000001', 1, 'Rojo Rakoto', 'admin@easystock.mg', 'admin', '2026-12-05 09:00:27');
 INSERT INTO "journal_activites" ("id", "action", "entity_type", "entity_id", "description", "utilisateur_id", "utilisateur_nom", "utilisateur_email", "utilisateur_role", "created_at") VALUES (135, 'mouvement_entree', 'mouvement', 133, 'Entrée de 5 unité(s) pour le produit « Stylos bille bleus (x50) » — Réception CMD-000001', 1, 'Rojo Rakoto', 'admin@easystock.mg', 'admin', '2026-12-05 09:00:27');

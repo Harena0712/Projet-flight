@@ -62,6 +62,7 @@ $lastResult = min($currentPage * 10, $totalCommandes);
                                     <th scope="col">Date de réception</th>
                                     <th scope="col">Lignes</th>
                                     <th scope="col">Quantité totale</th>
+                                    <th scope="col">Total</th>
                                     <th scope="col">Saisie par</th>
                                     <th scope="col">Détail</th>
                                 </tr>
@@ -69,7 +70,7 @@ $lastResult = min($currentPage * 10, $totalCommandes);
                             <tbody>
                                 <?php if ($commandes === []): ?>
                                     <tr>
-                                        <td class="empty-state" colspan="7">Aucune commande reçue ne correspond à cette recherche.</td>
+                                        <td class="empty-state" colspan="8">Aucune commande reçue ne correspond à cette recherche.</td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($commandes as $commande): ?>
@@ -82,6 +83,7 @@ $lastResult = min($currentPage * 10, $totalCommandes);
                                             <td><?= htmlspecialchars($commande['date_commande'], ENT_QUOTES, 'UTF-8') ?></td>
                                             <td><?= (int) $commande['lignes_count'] ?></td>
                                             <td><?= (int) $commande['quantite_totale'] ?></td>
+                                            <td><?= number_format((float) $commande['total'], 2, ',', ' ') ?> Ar</td>
                                             <td><?= htmlspecialchars($userName !== '' ? $userName : 'Utilisateur supprimé', ENT_QUOTES, 'UTF-8') ?></td>
                                             <td class="table-actions"><a href="/commandes/<?= (int) $commande['id'] ?>">Ouvrir</a></td>
                                         </tr>

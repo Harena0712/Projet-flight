@@ -71,7 +71,7 @@ class CommandeController
         $this->renderForm([
             'fournisseur' => '',
             'commentaire' => '',
-            'lignes' => [['produit_id' => '', 'quantite' => '1']],
+            'lignes' => [['produit_id' => '', 'quantite' => '1', 'prix_unitaire' => '0.00']],
         ], null);
     }
 
@@ -145,6 +145,7 @@ class CommandeController
                     $line['produit_id'],
                     $product['nom'],
                     $line['quantite'],
+                    $line['prix_unitaire'],
                     $movementId
                 );
             }
@@ -232,11 +233,12 @@ class CommandeController
                 $lines[] = [
                     'produit_id' => is_string($line['produit_id'] ?? null) ? $line['produit_id'] : '',
                     'quantite' => is_string($line['quantite'] ?? null) ? $line['quantite'] : '1',
+                    'prix_unitaire' => is_string($line['prix_unitaire'] ?? null) ? $line['prix_unitaire'] : '',
                 ];
             }
         }
         if ($lines === []) {
-            $lines[] = ['produit_id' => '', 'quantite' => '1'];
+            $lines[] = ['produit_id' => '', 'quantite' => '1', 'prix_unitaire' => '0.00'];
         }
 
         return [
@@ -265,11 +267,13 @@ class CommandeController
             }
             $productIdValue = $line['produit_id'] ?? null;
             $quantityValue = $line['quantite'] ?? null;
+            $unitPriceValue = $line['prix_unitaire'] ?? null;
             if (
                 (!is_string($productIdValue) && !is_int($productIdValue))
                 || (!is_string($quantityValue) && !is_int($quantityValue))
+                || !is_string($unitPriceValue)
             ) {
-                return ['error' => 'Chaque ligne doit avoir un produit et une quantité entière supérieure à zéro.'];
+                return ['error' => 'Chaque ligne doit contenir un produit, une quantité et un prix unitaire valides.'];
             }
             $productId = filter_var($productIdValue, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1],
@@ -280,21 +284,19 @@ class CommandeController
             if ($productId === false || $quantity === false) {
                 return ['error' => 'Chaque ligne doit avoir un produit et une quantité entière supérieure à zéro.'];
             }
-
-            if (isset($lines[$productId])) {
-                if ($lines[$productId]['quantite'] > PHP_INT_MAX - $quantity) {
-                    return ['error' => 'La quantité totale d’un produit est trop élevée.'];
-                }
-                $lines[$productId]['quantite'] += $quantity;
-            } else {
-                $lines[$productId] = [
-                    'produit_id' => (int) $productId,
-                    'quantite' => (int) $quantity,
-                ];
+            $unitPrice = str_replace(',', '.', trim($unitPriceValue));
+            if (!preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $unitPrice)) {
+                return ['error' => 'Le prix unitaire doit être positif ou nul et comporter au plus deux décimales.'];
             }
+            $unitPrice = number_format((float) $unitPrice, 2, '.', '');
+            $lines[] = [
+                'produit_id' => (int) $productId,
+                'quantite' => (int) $quantity,
+                'prix_unitaire' => $unitPrice,
+            ];
         }
 
-        return ['lignes' => array_values($lines)];
+        return ['lignes' => $lines];
     }
 
     private function characterLength(string $value): int

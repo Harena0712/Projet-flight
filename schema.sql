@@ -91,6 +91,7 @@ CREATE TABLE commande_lignes (
     produit_id INTEGER NULL,
     produit_nom TEXT NOT NULL,
     quantite INTEGER NOT NULL CHECK (quantite > 0),
+    prix_unitaire REAL NOT NULL DEFAULT 0 CHECK (prix_unitaire >= 0),
     mouvement_id INTEGER NULL UNIQUE,
     FOREIGN KEY (commande_id) REFERENCES commandes(id) ON DELETE RESTRICT,
     FOREIGN KEY (produit_id) REFERENCES produits(id) ON DELETE SET NULL,
@@ -173,6 +174,7 @@ INSERT INTO migrations (migration, batch) VALUES
     ('007_CreateNotifications', 1),
     ('008_HardenPasswordResetFlow', 1),
     ('009_CreateJournalActivites', 2),
-    ('010_CreateFournisseursCommandes', 3);
+    ('010_CreateFournisseursCommandes', 3),
+    ('011_AddUnitPriceToCommandeLines', 4);
 
 COMMIT;

@@ -5,7 +5,8 @@ $renderProductOptions = static function ($selectedId) use ($produits): void {
     foreach ($produits as $produit) {
         $id = (int) $produit['id'];
         $selected = (string) $selectedId === (string) $id ? ' selected' : '';
-        echo '<option value="' . $id . '"' . $selected . '>'
+        $price = number_format((float) $produit['prix'], 2, '.', '');
+        echo '<option value="' . $id . '"' . $selected . ' data-price="' . $price . '">'
             . htmlspecialchars($produit['nom'] . ' — stock : ' . (int) $produit['quantite'], ENT_QUOTES, 'UTF-8')
             . '</option>';
     }
@@ -89,6 +90,12 @@ $renderProductOptions = static function ($selectedId) use ($produits): void {
                                             name="lignes[<?= (int) $index ?>][quantite]" min="1" step="1" required
                                             value="<?= htmlspecialchars((string) ($line['quantite'] ?? '1'), ENT_QUOTES, 'UTF-8') ?>">
                                     </div>
+                                    <div class="user-form-field order-price-field">
+                                        <label for="order-price-<?= (int) $index ?>">Prix unitaire (Ar)</label>
+                                        <input id="order-price-<?= (int) $index ?>" type="number"
+                                            name="lignes[<?= (int) $index ?>][prix_unitaire]" min="0" step="0.01" required
+                                            value="<?= htmlspecialchars((string) ($line['prix_unitaire'] ?? '0.00'), ENT_QUOTES, 'UTF-8') ?>">
+                                    </div>
                                     <button class="button-secondary remove-order-line" type="button" aria-label="Retirer cette ligne">Retirer</button>
                                 </div>
                             <?php endforeach; ?>
@@ -107,9 +114,19 @@ $renderProductOptions = static function ($selectedId) use ($produits): void {
                                     <input id="order-quantity-__INDEX__" type="number" name="lignes[__INDEX__][quantite]"
                                         min="1" step="1" value="1" required>
                                 </div>
+                                <div class="user-form-field order-price-field">
+                                    <label for="order-price-__INDEX__">Prix unitaire (Ar)</label>
+                                    <input id="order-price-__INDEX__" type="number" name="lignes[__INDEX__][prix_unitaire]"
+                                        min="0" step="0.01" value="0.00" required>
+                                </div>
                                 <button class="button-secondary remove-order-line" type="button" aria-label="Retirer cette ligne">Retirer</button>
                             </div>
                         </template>
+
+                        <div class="order-total" aria-live="polite">
+                            <span>Total de la commande</span>
+                            <strong id="order-total">0,00 Ar</strong>
+                        </div>
 
                         <div class="form-actions">
                             <button class="button-primary" type="submit" <?= $produits === [] ? 'disabled' : '' ?>>Enregistrer et ajouter au stock</button>
