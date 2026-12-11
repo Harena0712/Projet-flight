@@ -1,6 +1,6 @@
 # EasyStock
 
-EasyStock est une application web de gestion de stock construite avec FlightPHP. Elle propose une connexion par rôles, un tableau de bord, la gestion des produits et des mouvements, ainsi que des pages dédiées aux administrateurs et aux employés.
+EasyStock est une application web de gestion de stock construite avec FlightPHP. Elle propose une connexion par rôles, un tableau de bord, la gestion des produits et des mouvements, ainsi que la réception de commandes fournisseurs qui met à jour le stock et crée les mouvements d’entrée associés.
 
 ## Démarrage rapide
 
@@ -41,13 +41,27 @@ Puis ouvrez [http://localhost:8001](http://localhost:8001). Arrêtez le serveur 
 
 La base est stockée dans `app/database/database.sqlite`. La connexion PDO et l'activation des clés étrangères SQLite sont configurées dans `app/config/services.php`. Le fichier de base et son dossier doivent être accessibles en écriture par PHP.
 
+Les fichiers SQL à la racine permettent aussi de créer une base SQLite vierge avec le schéma et les données de démonstration :
+
+```bash
+sqlite3 app/database/database.sqlite < schema.sql
+sqlite3 app/database/database.sqlite < seed.sql
+```
+
+Exécutez-les dans cet ordre, uniquement sur une base vide. `schema.sql` crée les tables, les index et enregistre les migrations appliquées; `seed.sql` ajoute les comptes et données de démonstration. La commande `php migrate.php migrate` reste recommandée pour une base de projet existante.
+
 Le jeu de démonstration contient :
 
 - 5 catégories actives et 1 catégorie supprimée
 - 16 produits actifs et 1 produit supprimé
-- 131 mouvements de stock sur 60 jours
+- 135 mouvements de stock, dont 4 liés à 2 commandes de démonstration
+- 2 fournisseurs de démonstration et 2 commandes reçues de 2 lignes chacune
 - 2 produits en rupture et 4 produits sous leur seuil minimum
 - 5 notifications et des entrées dans les journaux d’activité et de suppressions
+
+### Réception des commandes fournisseurs
+
+Depuis **Commandes reçues**, un utilisateur authentifié peut saisir un fournisseur et une ou plusieurs lignes de produits avec les quantités réceptionnées. Un nouveau fournisseur est enregistré automatiquement s’il n’existe pas encore. La réception, les augmentations de stock, les mouvements d’entrée et les lignes de commande sont enregistrés dans une même transaction; une erreur annule l’ensemble de l’opération. La gestion de la liste des fournisseurs est réservée aux administrateurs.
 
 La page **Historique** de l’administration liste les mouvements de stock, créations, modifications, suppressions et changements de paramètres, avec l’auteur et la date. Les connexions et déconnexions n’y sont pas enregistrées. La migration `009_CreateJournalActivites` importe les mouvements et suppressions déjà enregistrés; les autres modifications passées ne peuvent pas être reconstituées.
 
@@ -122,6 +136,8 @@ Les évolutions de schéma sont gérées par des migrations PHP dans `app/databa
 │   ├── js/              # Scripts de l'interface
 │   └── img/
 ├── migrate.php          # Commandes CLI pour migrations et seeds
+├── schema.sql           # Schéma SQLite complet
+├── seed.sql             # Données de démonstration SQL
 ├── composer.json        # Dépendances et commande composer start
 └── README.md
 ```

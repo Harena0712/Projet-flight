@@ -41,6 +41,18 @@
                 <span>Mouvements</span>
             </a>
             <?php if ($isAdmin): ?>
+                <a href="/commandes" <?= ($activePage ?? '') === 'commandes' ? 'aria-current="page"' : '' ?>>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />
+                    </svg>
+                    <span>Commandes reçues</span>
+                </a>
+                <a href="/fournisseurs" <?= ($activePage ?? '') === 'fournisseurs' ? 'aria-current="page"' : '' ?>>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M3 21V8l9-5 9 5v13M3 21h18M8 21v-6h8v6M7 10h2m6 0h2m-10 3h2m6 0h2" />
+                    </svg>
+                    <span>Fournisseurs</span>
+                </a>
                 <a href="/utilisateurs" <?= ($activePage ?? '') === 'utilisateurs' ? 'aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                         <circle cx="9" cy="8" r="4" />

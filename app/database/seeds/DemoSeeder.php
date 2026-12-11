@@ -16,6 +16,7 @@ class DemoSeeder extends Seeder
             $this->seedUtilisateurs($now);
             $this->seedCategories($now);
             $this->seedProduitsEtMouvements($now);
+            $this->seedFournisseursCommandes($now);
             $this->seedCorbeille($now);
             $this->seedNotifications($now);
             $this->db->commit();
@@ -154,6 +155,178 @@ class DemoSeeder extends Seeder
                 $majStock->execute([$type === 'entree' ? $q : -$q, $fmt($ts), $pid]);
             }
         }
+    }
+
+    private function seedFournisseursCommandes(string $now): void
+    {
+        $suppliers = [
+            [
+                'nom' => 'Papeterie Analamanga',
+                'telephone' => '+261 34 00 100 01',
+                'email' => 'ventes@papeterie-analamanga.test',
+                'adresse' => 'Antananarivo',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'nom' => 'Tech Mada Distribution',
+                'telephone' => '+261 34 00 100 02',
+                'email' => 'commandes@tech-mada.test',
+                'adresse' => 'Antananarivo',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ];
+        $this->insertBatch('fournisseurs', $suppliers);
+
+        $orders = [
+            [
+                'fournisseur_id' => 1,
+                'utilisateur_id' => 1,
+                'commentaire' => 'Réapprovisionnement de fournitures de bureau.',
+                'date_commande' => gmdate('Y-m-d H:i:s', strtotime('-3 days', strtotime($now))),
+                'lignes' => [['produit_id' => 6, 'quantite' => 10], ['produit_id' => 7, 'quantite' => 5]],
+            ],
+            [
+                'fournisseur_id' => 2,
+                'utilisateur_id' => 2,
+                'commentaire' => 'Réception de matériel informatique.',
+                'date_commande' => gmdate('Y-m-d H:i:s', strtotime('-1 day', strtotime($now))),
+                'lignes' => [['produit_id' => 1, 'quantite' => 2], ['produit_id' => 2, 'quantite' => 8]],
+            ],
+        ];
+        $actors = [];
+        foreach ($this->db->query(
+            'SELECT id, prenom, nom, email, role FROM utilisateurs'
+        )->fetchAll(\PDO::FETCH_ASSOC) as $actor) {
+            $actors[(int) $actor['id']] = $actor;
+        }
+
+        foreach ($orders as $order) {
+            $this->db->prepare(
+                'INSERT INTO commandes (
+                    fournisseur_id, utilisateur_id, commentaire, date_commande, created_at
+                 ) VALUES (
+                    :fournisseur_id, :utilisateur_id, :commentaire, :date_commande, :created_at
+                 )'
+            )->execute([
+                ':fournisseur_id' => $order['fournisseur_id'],
+                ':utilisateur_id' => $order['utilisateur_id'],
+                ':commentaire' => $order['commentaire'],
+                ':date_commande' => $order['date_commande'],
+                ':created_at' => $order['date_commande'],
+            ]);
+            $orderId = (int) $this->db->lastInsertId();
+            $reference = 'CMD-' . str_pad((string) $orderId, 6, '0', STR_PAD_LEFT);
+            $this->db->prepare(
+                'UPDATE commandes SET reference = :reference WHERE id = :id'
+            )->execute([':reference' => $reference, ':id' => $orderId]);
+
+            foreach ($order['lignes'] as $line) {
+                $productQuery = $this->db->prepare(
+                    'SELECT nom FROM produits WHERE id = :id AND deleted_at IS NULL'
+                );
+                $productQuery->execute([':id' => $line['produit_id']]);
+                $productName = $productQuery->fetchColumn();
+                if ($productName === false) {
+                    throw new \RuntimeException('Produit de démonstration introuvable.');
+                }
+
+                $date = $order['date_commande'];
+                $supplierName = $suppliers[$order['fournisseur_id'] - 1]['nom'];
+                $quantity = $line['quantite'];
+                $update = $this->db->prepare(
+                    'UPDATE produits SET quantite = quantite + :quantite, updated_at = :updated_at
+                     WHERE id = :id AND deleted_at IS NULL AND quantite <= :stock_max'
+                );
+                $update->execute([
+                    ':quantite' => $quantity,
+                    ':updated_at' => $date,
+                    ':id' => $line['produit_id'],
+                    ':stock_max' => PHP_INT_MAX - $quantity,
+                ]);
+                if ($update->rowCount() !== 1) {
+                    throw new \RuntimeException('Impossible de mettre à jour le stock de démonstration.');
+                }
+
+                $this->db->prepare(
+                    'INSERT INTO mouvements (
+                        produit_id, utilisateur_id, type, quantite, commentaire, date_mouvement, created_at
+                     ) VALUES (
+                        :produit_id, :utilisateur_id, \'entree\', :quantite, :commentaire, :date_mouvement, :created_at
+                     )'
+                )->execute([
+                    ':produit_id' => $line['produit_id'],
+                    ':utilisateur_id' => $order['utilisateur_id'],
+                    ':quantite' => $quantity,
+                    ':commentaire' => 'Réception ' . $reference . ' — fournisseur : ' . $supplierName . ' — ' . $order['commentaire'],
+                    ':date_mouvement' => $date,
+                    ':created_at' => $date,
+                ]);
+                $movementId = (int) $this->db->lastInsertId();
+                $this->db->prepare(
+                    'INSERT INTO commande_lignes (
+                        commande_id, produit_id, produit_nom, quantite, mouvement_id
+                     ) VALUES (
+                        :commande_id, :produit_id, :produit_nom, :quantite, :mouvement_id
+                     )'
+                )->execute([
+                    ':commande_id' => $orderId,
+                    ':produit_id' => $line['produit_id'],
+                    ':produit_nom' => $productName,
+                    ':quantite' => $quantity,
+                    ':mouvement_id' => $movementId,
+                ]);
+
+                $this->insertSeedActivity(
+                    $actors[$order['utilisateur_id']],
+                    'mouvement_entree',
+                    'mouvement',
+                    $movementId,
+                    'Entrée de ' . $quantity . ' unité(s) pour le produit « ' . $productName . ' » — Réception ' . $reference,
+                    $date
+                );
+            }
+
+            $this->insertSeedActivity(
+                $actors[$order['utilisateur_id']],
+                'commande_reception',
+                'commande',
+                $orderId,
+                'Commande ' . $reference . ' reçue du fournisseur « ' . $supplierName
+                    . ' » (' . count($order['lignes']) . ' produit(s)).',
+                $order['date_commande']
+            );
+        }
+    }
+
+    private function insertSeedActivity(
+        array $actor,
+        string $action,
+        string $entityType,
+        int $entityId,
+        string $description,
+        string $createdAt
+    ): void {
+        $this->db->prepare(
+            'INSERT INTO journal_activites (
+                action, entity_type, entity_id, description,
+                utilisateur_id, utilisateur_nom, utilisateur_email, utilisateur_role, created_at
+             ) VALUES (
+                :action, :entity_type, :entity_id, :description,
+                :utilisateur_id, :utilisateur_nom, :utilisateur_email, :utilisateur_role, :created_at
+             )'
+        )->execute([
+            ':action' => $action,
+            ':entity_type' => $entityType,
+            ':entity_id' => $entityId,
+            ':description' => $description,
+            ':utilisateur_id' => $actor['id'],
+            ':utilisateur_nom' => $actor['prenom'] . ' ' . $actor['nom'],
+            ':utilisateur_email' => $actor['email'],
+            ':utilisateur_role' => $actor['role'],
+            ':created_at' => $createdAt,
+        ]);
     }
 
     // Éléments dans la corbeille + journal, pour tester les écrans de suppression

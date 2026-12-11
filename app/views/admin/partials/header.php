@@ -18,6 +18,7 @@ $breadcrumbLabels = [
     'dashboard' => 'Tableau de bord',
     'stock' => 'Stock',
     'mouvements' => 'Mouvements',
+    'commandes' => 'Commandes reçues',
     'categories' => 'Catégories',
     'fournisseurs' => 'Fournisseurs',
     'utilisateurs' => 'Utilisateurs',

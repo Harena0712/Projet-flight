@@ -29,6 +29,23 @@
                 </div>
             </div>
 
+            <section class="demo-accounts" aria-labelledby="demo-accounts-title">
+                <h2 id="demo-accounts-title">Comptes de démonstration</h2>
+                <p class="demo-accounts-notice">Réservés aux tests locaux. Changez ces mots de passe avant toute mise en production.</p>
+                <dl>
+                    <div class="demo-account">
+                        <dt>Administrateur</dt>
+                        <dd><span>E-mail</span><code>admin@easystock.mg</code></dd>
+                        <dd><span>Mot de passe</span><code>admin123</code></dd>
+                    </div>
+                    <div class="demo-account">
+                        <dt>Employé</dt>
+                        <dd><span>E-mail</span><code>sitraka@easystock.mg</code></dd>
+                        <dd><span>Mot de passe</span><code>employe123</code></dd>
+                    </div>
+                </dl>
+            </section>
+
             <p class="auth-copyright">&copy; <?= date('Y') ?> EasyStock</p>
         </section>
 
