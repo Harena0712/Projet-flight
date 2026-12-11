@@ -1,16 +1,16 @@
 <?php
 
 use app\controllers\AuthentificationController;
-use app\controllers\PagesAdminController;
 use app\controllers\UtilisateursController;
 use app\controllers\CategorieController;
 use app\controllers\MouvementController;
+use app\controllers\FournisseurController;
+use app\controllers\CommandeController;
 use app\controllers\HistoriqueController;
 use app\controllers\DashboardController;
 use app\controllers\ProfilController;
 use app\middlewares\SecurityHeadersMiddleware;
 use app\middlewares\AuthMiddleware;
-use flight\Engine;
 use flight\net\Router;
 
 /**
@@ -58,6 +58,14 @@ $router->group('', function(Router $router) {
     $router->post('/categories', [CategorieController::class, 'storeCategory']);
     $router->get('/categories/@id:[0-9]+/modifier', [CategorieController::class, 'editCategory']);
     $router->post('/categories/@id:[0-9]+', [CategorieController::class, 'updateCategory']);
+
+    $router->get('/fournisseurs', [FournisseurController::class, 'index']);
+    $router->post('/fournisseurs', [FournisseurController::class, 'store']);
+
+    $router->get('/commandes', [CommandeController::class, 'index']);
+    $router->get('/commandes/nouvelle', [CommandeController::class, 'create']);
+    $router->post('/commandes', [CommandeController::class, 'store']);
+    $router->get('/commandes/@id:[0-9]+', [CommandeController::class, 'show']);
 
     $router->get('/utilisateurs', [UtilisateursController::class, 'index']);
     $router->get('/utilisateurs/nouveau', [UtilisateursController::class, 'create']);
@@ -139,22 +147,6 @@ $router->group('', function(Router $router) {
 		[MouvementController::class, 'enregistrerMouvement']
 	);
 
-    
-
-}, [
-    SecurityHeadersMiddleware::class,
-    AuthMiddleware::class
-]);
-
-$placeholderPages = [
-    'fournisseurs',
-];
-$router->group('', function(Router $router) use ($app, $placeholderPages) {
-    foreach ($placeholderPages as $page) {
-        $router->get('/' . $page, function() use ($app, $page): void {
-            (new PagesAdminController($app))->show($page);
-        });
-    }
 }, [
     SecurityHeadersMiddleware::class,
     AuthMiddleware::class

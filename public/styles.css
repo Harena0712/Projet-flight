@@ -183,6 +183,7 @@ footer {
 
 .auth-brand,
 .auth-presentation,
+.demo-accounts,
 .auth-copyright {
     position: relative;
     z-index: 1;
@@ -270,6 +271,68 @@ footer {
     border-radius: 50%;
     background: #E0AA3D;
     box-shadow: 0 0 0 5px rgba(224, 170, 61, 0.15);
+}
+
+.demo-accounts {
+    width: min(100%, 550px);
+    margin: -42px auto 28px;
+    padding: 18px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.demo-accounts h2 {
+    margin-bottom: 4px;
+    font-size: 1rem;
+}
+
+.demo-accounts-notice {
+    margin-bottom: 14px;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.78rem;
+}
+
+.demo-accounts dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.demo-account {
+    min-width: 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(3, 34, 76, 0.48);
+}
+
+.demo-account dt {
+    margin-bottom: 8px;
+    color: #E0AA3D;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.demo-account dd {
+    display: grid;
+    gap: 2px;
+    margin: 0 0 8px;
+}
+
+.demo-account dd:last-child {
+    margin-bottom: 0;
+}
+
+.demo-account dd span {
+    color: rgba(255, 255, 255, 0.66);
+    font-size: 0.7rem;
+}
+
+.demo-account code {
+    overflow-wrap: anywhere;
+    color: #fff;
+    font-family: monospace;
+    font-size: 0.78rem;
 }
 
 .auth-copyright {
@@ -995,6 +1058,10 @@ footer {
         margin: 56px 0 24px;
     }
 
+    .demo-accounts {
+        margin: 0 0 26px;
+    }
+
     .auth-presentation h1 {
         font-size: clamp(2rem, 9vw, 3rem);
     }
@@ -1087,6 +1154,10 @@ footer {
         flex: 0 0 auto;
     }
 
+    .demo-accounts dl {
+        grid-template-columns: 1fr;
+    }
+
     .user-details dl {
         grid-template-columns: 1fr;
         gap: 4px;
@@ -1094,5 +1165,92 @@ footer {
 
     .user-details dd {
         margin-bottom: 10px;
+    }
+}
+
+.order-lines-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 28px 0 16px;
+}
+
+.order-lines-heading h2,
+.supplier-form-card h2,
+.supplier-list-card h2,
+.order-detail-card h2 {
+    margin: 0 0 6px;
+    color: #03224C;
+}
+
+.order-lines-heading p {
+    margin: 0;
+    color: #687586;
+}
+
+.order-lines {
+    display: grid;
+    gap: 12px;
+}
+
+.order-line-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(140px, 1fr) auto;
+    align-items: end;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #e1e5eb;
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+
+.order-line-row .user-form-field {
+    min-width: 0;
+}
+
+.order-line-row select,
+.order-line-row input {
+    width: 100%;
+}
+
+.order-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px;
+    margin: 0 0 20px;
+}
+
+.order-summary dt {
+    color: #687586;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.order-summary dd {
+    margin: 4px 0 0;
+    color: #26374c;
+}
+
+.order-detail-card + .order-detail-card,
+.supplier-list-card {
+    margin-top: 20px;
+}
+
+.order-line-row button:disabled,
+.order-lines-heading button:disabled,
+.form-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+@media (max-width: 640px) {
+    .order-lines-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .order-line-row {
+        grid-template-columns: 1fr;
     }
 }

@@ -9,7 +9,6 @@ class PagesAdminController
     private Engine $app;
 
     private const PAGE_TITLES = [
-        'fournisseurs' => 'Fournisseurs',
         'corbeille' => 'Corbeille',
         'historique' => 'Historique',
     ];
@@ -32,7 +31,7 @@ class PagesAdminController
         }
 
         $isAdmin = ($_SESSION['auth_user']['role'] ?? '') === 'admin';
-        if (!$isAdmin && !in_array($page, ['fournisseurs'], true)) {
+        if (!$isAdmin) {
             $this->app->redirect('/dashboard');
             return;
         }
