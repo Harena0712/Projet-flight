@@ -32,7 +32,15 @@ $lastResult = min($currentPage * 10, $totalCommandes);
                         <h1>Commandes reçues</h1>
                         <p>Enregistrer une réception augmente le stock et crée automatiquement les mouvements d’entrée associés.</p>
                     </div>
-                    <a class="button-primary" href="/commandes/nouvelle">+ Réceptionner une commande</a>
+                    <div class="page-heading-actions">
+                        <a class="button-secondary" href="/dashboard">Retour au tableau de bord</a>
+                        <form class="order-refresh-form" action="/commandes" method="get">
+                            <input type="hidden" name="search" value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="page" value="<?= (int) $currentPage ?>">
+                            <button class="button-secondary" type="submit">Rafraîchir la liste</button>
+                        </form>
+                        <a class="button-primary" href="/commandes/nouvelle">+ Réceptionner une commande</a>
+                    </div>
                 </div>
 
                 <?php if ($inputError !== null): ?>

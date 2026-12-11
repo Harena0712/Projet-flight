@@ -351,6 +351,26 @@ footer {
     width: min(100%, 430px);
 }
 
+.auth-history-back {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    padding: 0 14px;
+    border: 1px solid #d7dee8;
+    border-radius: 9px;
+    color: #43536a;
+    background: #fff;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.auth-history-back:hover {
+    background: #f5f7fa;
+}
+
 .auth-form-wrap h2 {
     margin-bottom: 4px;
     color: #03224C;
@@ -687,6 +707,17 @@ footer {
 .page-heading .auth-eyebrow {
     margin-bottom: 4px;
     color: #a87516;
+}
+
+.page-heading-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.order-refresh-form {
+    margin: 0;
 }
 
 .data-card {
@@ -1112,6 +1143,10 @@ footer {
     .page-heading {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .page-heading-actions {
+        width: 100%;
     }
 
     .users-toolbar {

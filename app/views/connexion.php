@@ -51,6 +51,8 @@
 
         <section class="auth-form-panel">
             <div class="auth-form-wrap">
+                <button class="history-back-button auth-history-back" type="button" data-history-back
+                    data-history-fallback="/connexion">Retour</button>
                 <nav class="breadcrumb auth-breadcrumb" aria-label="Fil d’Ariane">
                     <a href="/connexion">Accueil</a><span aria-hidden="true">/</span><span aria-current="page">Connexion</span>
                 </nav>
@@ -99,5 +101,6 @@
             </div>
         </section>
     </main>
+    <script src="/js/history-back.js" defer></script>
 </body>
 </html>

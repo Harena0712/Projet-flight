@@ -41,7 +41,7 @@
 | 3 | Tri, recherche et filtres | En cours (fonctionnalités partielles, vérifications restantes) | Non documentée |
 | 4 | Formulaires complets | En cours (validations présentes, essais non documentés) | Non documentée |
 | 5 | Suppression logique et suppression définitive | En cours (produits, droits à vérifier) | Non documentée |
-| 6 | Tableau de bord | En cours (tableau de bord de stock, pas de commandes) | Non documentée |
+| 6 | Tableau de bord | En cours (indicateurs de stock et de commandes reçues; vérifications globales restantes) | 2026-12-11 |
 | 7 | Profil et paramètres | En cours (fonctions présentes, test du rôle à réaliser) | Non documentée |
 | 8 | Navigation et retours à l'utilisateur | En cours (vérifications manuelles à réaliser) | Non documentée |
 | 9 | Design finalisé | En cours (contraste et tests utilisateurs non documentés) | Non documentée |
@@ -145,23 +145,47 @@ Les produits sont supprimés logiquement avec `deleted_at` et peuvent être gér
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | Non applicable : tableau de bord de stock | À renseigner (ETU non fournis) |
-| Chiffre d'affaires | [ ] | Non applicable : aucun suivi de commandes ou ventes | À renseigner (ETU non fournis) |
-| Commandes en attente | [ ] | Non applicable : aucune commande | À renseigner (ETU non fournis) |
-| Choix de la période | [ ] | Non vérifié / non visible dans le tableau de bord consulté | À renseigner (ETU non fournis) |
-| Graphique d'évolution adapté à la donnée | [ ] | Non vérifié | À renseigner (ETU non fournis) |
-| Totaux identiques à ceux des listes | [ ] | Non vérifié | À renseigner (ETU non fournis) |
+| Commandes du jour | [x] | 2026-12-11 : nombre de commandes reçues aujourd'hui (UTC) | À renseigner (ETU non fournis) |
+| Chiffre d'affaires | [ ] | Non suivi : les commandes enregistrées sont des réceptions d'achat, pas des ventes | À renseigner (ETU non fournis) |
+| Commandes en attente | [ ] | Non applicable : une commande est enregistrée lors de sa réception; aucun état « en attente » n'existe | À renseigner (ETU non fournis) |
+| Choix de la période | [x] | 2026-12-11 : 7, 30 ou 90 derniers jours | À renseigner (ETU non fournis) |
+| Graphique d'évolution adapté à la donnée | [x] | 2026-12-11 : barres verticales, nombre de commandes reçues par jour | À renseigner (ETU non fournis) |
+| Totaux identiques à ceux des listes | [ ] | Comparaison du total de la période avec la liste des commandes non vérifiée | À renseigner (ETU non fournis) |
 
-**Type de graphique choisi et justification :** Non renseigné; aucun choix de période ou graphique n'a été confirmé. Le tableau de bord EasyStock affiche plutôt des indicateurs de stock : nombre de produits, quantité totale, ruptures, stocks faibles, réapprovisionnement, mouvements récents et répartition par catégorie.
+**Type de graphique choisi et justification :** Graphique en barres verticales : chaque barre représente le nombre de commandes reçues pour une journée. Ce format facilite la comparaison des journées et rend les variations visibles sur une période de 7, 30 ou 90 jours.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
--- À récupérer et vérifier dans le code avant de la renseigner.
--- Le tableau de bord existant concerne le stock, pas les commandes.
+-- Indicateurs généraux du stock
+SELECT
+    COUNT(*) AS total_produits,
+    COALESCE(SUM(quantite), 0) AS quantite_totale,
+    SUM(CASE WHEN quantite = 0 THEN 1 ELSE 0 END) AS produits_rupture,
+    SUM(
+        CASE
+            WHEN quantite > 0 AND quantite <= seuil_minimum
+            THEN 1 ELSE 0
+        END
+    ) AS produits_faibles
+FROM produits
+WHERE deleted_at IS NULL;
+
+-- Nombre de commandes reçues aujourd'hui (bornes UTC liées en paramètres)
+SELECT COUNT(*)
+FROM commandes
+WHERE date_commande >= :today
+  AND date_commande < :tomorrow;
+
+-- Nombre de commandes reçues par jour sur la période choisie.
+-- :start_date est inclusif; :end_date (demain) est exclusif.
+SELECT DATE(date_commande) AS jour, COUNT(*) AS total
+FROM commandes
+WHERE date_commande >= :start_date
+  AND date_commande < :end_date
+GROUP BY DATE(date_commande);
 ```
 
----
 
 ## Étape 7 : Profil et paramètres
 

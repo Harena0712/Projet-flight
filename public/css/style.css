@@ -340,6 +340,20 @@ button:disabled {
     white-space: nowrap
 }
 
+.topbar .history-back-button {
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--surface);
+    font-size: 12px
+}
+
+.topbar .history-back-button:hover {
+    border-color: var(--accent)
+}
+
 .demo-label {
     color: var(--muted);
     font-size: 11px;

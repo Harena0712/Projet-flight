@@ -34,6 +34,7 @@ $renderProductOptions = static function ($selectedId) use ($produits): void {
                         <h1>Réceptionner une commande</h1>
                         <p>L’enregistrement valide immédiatement la réception : le stock est augmenté et un mouvement d’entrée est créé pour chaque produit.</p>
                     </div>
+                    <a class="button-secondary" href="/commandes">Retour aux commandes</a>
                 </div>
 
                 <?php if ($inputError !== null): ?>

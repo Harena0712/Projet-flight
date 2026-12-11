@@ -36,6 +36,10 @@ if (!isset($breadcrumbs) || !is_array($breadcrumbs) || $breadcrumbs === []) {
 <header class="topbar">
     <div class="trail"><?php include __DIR__ . '/../../breadcrumb.php'; ?></div>
     <div class="top-actions">
+        <button class="history-back-button" type="button" data-history-back
+            data-history-fallback="<?= $headerEmail !== '' ? '/dashboard' : '/connexion' ?>">
+            Retour
+        </button>
         <?php if ($headerEmail !== ''): ?>
             <span class="header-identity"><?= htmlspecialchars($headerEmail, ENT_QUOTES, 'UTF-8') ?></span>
             <button id="theme" type="button" aria-pressed="false">Mode sombre</button>
@@ -46,3 +50,4 @@ if (!isset($breadcrumbs) || !is_array($breadcrumbs) || $breadcrumbs === []) {
     </div>
 </header>
 <script src="/js/admin-header.js" defer></script>
+<script src="/js/history-back.js" defer></script>
