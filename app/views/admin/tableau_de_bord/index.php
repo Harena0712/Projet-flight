@@ -20,7 +20,7 @@
     <script src="/js/theme.js"></script>
 </head>
 
-<body class="<?= ($role ?? '') === 'admin' ? 'admin-dashboard-page' : '' ?>" data-app="stockroom" data-name="Stockroom" data-page="dashboard"><a class="skip-link" href="#main">Aller au contenu</a>
+<body class="<?= ($role ?? '') === 'admin' ? 'admin-dashboard-page' : (($role ?? '') === 'gestionnaire' ? 'manager-dashboard-page' : '') ?>" data-app="stockroom" data-name="Stockroom" data-page="dashboard"><a class="skip-link" href="#main">Aller au contenu</a>
     <div class="shell">
         <?php $activePage = 'dashboard'; include __DIR__ . '/../partials/sidebar.php'; ?>
         <div class="content">
@@ -31,6 +31,9 @@
                         <?php if (($role ?? '') === 'admin'): ?>
                             <h1>Vue d’ensemble de l’entreprise</h1>
                             <p>Suivez les ventes, les commandes, les stocks et les opérations clés.</p>
+                        <?php elseif (($role ?? '') === 'gestionnaire'): ?>
+                            <h1>Pilotage des opérations</h1>
+                            <p>Suivez les commandes clients, la charge des équipes et les priorités de stock.</p>
                         <?php else: ?>
                             <h1>Sachez ce qui se trouve sur l'étagère.</h1>
                             <p>Gestion des stocks, achats et réceptions. Un seul espace de travail, de la commande à l'emplacement de stockage.</p>
@@ -85,6 +88,29 @@
                         </div>
                     </div>
                 </section>
+                <?php if (($role ?? '') === 'gestionnaire'): ?>
+                    <section class="panel order-evolution-panel" aria-labelledby="manager-client-orders-title">
+                        <div class="panel-head order-evolution-head">
+                            <div>
+                                <h2 id="manager-client-orders-title">Suivi des commandes clients</h2>
+                                <p class="muted">Volume de commandes reçues et évolution sur la période choisie.</p>
+                            </div>
+                            <a class="button" href="/gestionnaire/commandes">Gérer les commandes</a>
+                        </div>
+                        <div class="order-evolution-content">
+                            <div class="orders-today" aria-live="polite">
+                                <p class="eyebrow">Nouvelles commandes aujourd'hui</p>
+                                <strong id="manager-client-orders-today-value">—</strong>
+                                <p class="muted">Commandes clients reçues aujourd'hui</p>
+                            </div>
+                            <div class="order-chart-scroll" tabindex="0" role="region"
+                                aria-label="Évolution des commandes clients reçues">
+                                <div class="order-chart" id="manager-client-orders-evolution-chart" role="list"
+                                    aria-label="Nombre de commandes clients par jour"></div>
+                            </div>
+                        </div>
+                    </section>
+                <?php endif; ?>
                 <?php if (($role ?? '') === 'admin'): ?>
                     <section class="panel order-evolution-panel" aria-labelledby="client-orders-title">
                         <div class="panel-head order-evolution-head">

@@ -28,11 +28,13 @@ body {
 }
 
 body.admin-dashboard-page,
+body.manager-dashboard-page,
 body.admin-corbeille-page {
     background: #f1f3f6;
 }
 
 .dark body.admin-dashboard-page,
+.dark body.manager-dashboard-page,
 .dark body.admin-corbeille-page {
     background: var(--paper);
 }
@@ -555,6 +557,7 @@ button:disabled {
 }
 
 body.admin-dashboard-page .panel,
+body.manager-dashboard-page .panel,
 body.admin-corbeille-page .panel {
     border: 1px solid #e1e5eb;
     border-radius: 14px;
@@ -562,6 +565,7 @@ body.admin-corbeille-page .panel {
 }
 
 .dark body.admin-dashboard-page .panel,
+.dark body.manager-dashboard-page .panel,
 .dark body.admin-corbeille-page .panel {
     border-color: var(--line);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
@@ -1457,7 +1461,8 @@ dialog .close {
     color: var(--ink)
 }
 
-.dark .user-profile-page {
+.dark .user-profile-page,
+.dark .client-profile-page {
     color: var(--ink);
     background: var(--paper);
 }
@@ -1475,7 +1480,9 @@ dialog .close {
 
 .dark .user-profile-identity h2,
 .dark .user-profile-page .page-heading h1,
+.dark .client-profile-page .page-heading h1,
 .dark .user-profile-group h3,
+.dark .client-orders-heading h2,
 .dark .user-profile-field dd,
 .dark .user-profile-footer strong {
     color: var(--ink);
@@ -1511,6 +1518,65 @@ dialog .close {
 .dark .user-profile-role {
     color: #dce6f5;
     background: #263b56;
+}
+
+.dark .client-orders-count,
+.dark .client-order-status.is-progress {
+    color: #dce6f5;
+    background: #263b56;
+}
+
+.dark .client-order-status.is-pending {
+    color: #ffe2b1;
+    background: #4d391b;
+}
+
+.dark .client-order-status.is-complete {
+    color: #bef1d2;
+    background: #1a4938;
+}
+
+.dark .client-order-status.is-cancelled {
+    color: #ffb3b8;
+    background: #4a252b;
+}
+
+.dark .client-order-status.is-neutral {
+    color: var(--ink);
+    background: #2b3a4e;
+}
+
+.dark .client-archive-button {
+    border-color: #70434a;
+    color: #ffb3b8;
+    background: var(--surface);
+}
+
+.dark .client-archive-button:hover {
+    background: #34242b;
+}
+
+.dark .client-orders-empty {
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.dark .client-orders-empty p {
+    color: var(--muted);
+}
+
+.dark .client-order-table td:first-child strong {
+    color: var(--ink);
+}
+
+.dark .client-order-link {
+    color: #a9c5e8;
+}
+
+.dark .client-profile-page .page-heading-actions .button-secondary {
+    border-color: var(--line);
+    color: var(--ink);
+    background: var(--surface);
 }
 
 .dark .user-profile-page .button-secondary {

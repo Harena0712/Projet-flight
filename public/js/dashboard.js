@@ -50,10 +50,13 @@ async function chargerDashboard() {
             throw new Error(data.message || 'Erreur de chargement');
         }
 
-        afficherStatistiques(data.stats, data.administration);
+        afficherStatistiques(data.stats, data.administration, data.gestionnaire);
         afficherEvolutionCommandes(data.commandes);
         if (data.administration) {
             afficherIndicateursAdministration(data.administration);
+        }
+        if (data.gestionnaire) {
+            afficherIndicateursGestionnaire(data.gestionnaire);
         }
         afficherReapprovisionnement(data.reapprovisionnement);
         afficherDerniersMouvements(data.mouvements);
@@ -72,7 +75,15 @@ async function chargerDashboard() {
         if (clientOrdersToday) {
             clientOrdersToday.textContent = '—';
         }
-        ['client-orders-evolution-chart', 'client-revenue-evolution-chart'].forEach(id => {
+        const managerClientOrdersToday = document.getElementById('manager-client-orders-today-value');
+        if (managerClientOrdersToday) {
+            managerClientOrdersToday.textContent = '—';
+        }
+        [
+            'client-orders-evolution-chart',
+            'client-revenue-evolution-chart',
+            'manager-client-orders-evolution-chart'
+        ].forEach(id => {
             const chart = document.getElementById(id);
             if (chart) {
                 chart.innerHTML = '<p class="empty">Impossible de charger les données.</p>';
@@ -87,7 +98,7 @@ async function chargerDashboard() {
     }
 }
 
-function afficherStatistiques(stats, administration = null) {
+function afficherStatistiques(stats, administration = null, gestionnaire = null) {
     const container = document.getElementById('stock-stats');
 
     const cartes = [
@@ -138,6 +149,31 @@ function afficherStatistiques(stats, administration = null) {
         );
     }
 
+    if (gestionnaire) {
+        cartes.push(
+            {
+                titre: 'Commandes à attribuer',
+                valeur: gestionnaire.commandes_a_attribuer,
+                description: 'En attente de prise en charge'
+            },
+            {
+                titre: 'Commandes en cours',
+                valeur: gestionnaire.commandes_en_cours,
+                description: 'Attribuées ou en préparation'
+            },
+            {
+                titre: 'Traitées aujourd’hui',
+                valeur: gestionnaire.commandes_traitees_aujourd_hui,
+                description: 'Commandes terminées par l’équipe'
+            },
+            {
+                titre: 'Employés actifs',
+                valeur: gestionnaire.employes_actifs,
+                description: 'Effectif actif dans l’application'
+            }
+        );
+    }
+
     container.innerHTML = cartes.map(carte => {
         const valeurAffichee = typeof carte.valeur === 'number'
             ? carte.valeur.toLocaleString('fr-FR')
@@ -183,6 +219,20 @@ function afficherIndicateursAdministration(administration) {
         administration.recettes_clients.evolution,
         'currency',
         'Aucune recette de commande traitée pour cette période.'
+    );
+}
+
+function afficherIndicateursGestionnaire(gestionnaire) {
+    const clientOrdersToday = document.getElementById('manager-client-orders-today-value');
+    if (clientOrdersToday) {
+        clientOrdersToday.textContent = Number(gestionnaire.commandes_clients.aujourd_hui)
+            .toLocaleString('fr-FR');
+    }
+    afficherGraphiqueEvolution(
+        'manager-client-orders-evolution-chart',
+        gestionnaire.commandes_clients.evolution,
+        'count',
+        'Aucune commande client pour cette période.'
     );
 }
 
