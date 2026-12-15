@@ -63,6 +63,7 @@ $lastResult = min($currentPage * $perPage, $totalUsers);
                         <select id="user-role" name="role">
                             <option value="">Tous les rôles</option>
                             <option value="admin" <?= $roleFilter === 'admin' ? 'selected' : '' ?>>Administrateur</option>
+                            <option value="gestionnaire" <?= $roleFilter === 'gestionnaire' ? 'selected' : '' ?>>Gestionnaire</option>
                             <option value="employe" <?= $roleFilter === 'employe' ? 'selected' : '' ?>>Employé</option>
                         </select>
                     </div>
@@ -106,7 +107,7 @@ $lastResult = min($currentPage * $perPage, $totalUsers);
                                     <tr>
                                         <td><?= htmlspecialchars($user['prenom'] . ' ' . $user['nom'], ENT_QUOTES, 'UTF-8') ?></td>
                                         <td><?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8') ?></td>
-                                        <td><?= $user['role'] === 'admin' ? 'Administrateur' : 'Employé' ?></td>
+                                        <td><?= ['admin' => 'Administrateur', 'gestionnaire' => 'Gestionnaire', 'employe' => 'Employé'][$user['role']] ?? 'Inconnu' ?></td>
                                         <td><span class="status-badge <?= (int) $user['actif'] === 1 ? 'is-enabled' : 'is-disabled' ?>"><?= (int) $user['actif'] === 1 ? 'Actif' : 'Inactif' ?></span></td>
                                         <td class="table-actions">
                                             <a href="/utilisateurs/<?= (int) $user['id'] ?>">Détail</a>

@@ -3,7 +3,11 @@
 namespace app\controllers;
 
 use app\models\PasswordReset;
+use app\models\EmailVerificationToken;
+use app\models\JournalActivite;
+use app\models\CommandeClient;
 use app\models\Utilisateur;
+use app\utils\EmailLinkMailer;
 use flight\Engine;
 
 use PDO;
@@ -13,6 +17,7 @@ class AuthentificationController
     protected Engine $app;
     private Utilisateur $utilisateurModel;
     private PasswordReset $passwordResetModel;
+    private EmailVerificationToken $emailVerificationTokens;
 
     public function __construct(Engine $app)
     {
@@ -20,6 +25,7 @@ class AuthentificationController
         $db = $app->db();
         $this->utilisateurModel = new Utilisateur($db);
         $this->passwordResetModel = new PasswordReset($db);
+        $this->emailVerificationTokens = new EmailVerificationToken($db);
     }
 
     public function index(): void
@@ -47,6 +53,237 @@ class AuthentificationController
             'notice' => $notice,
             'csrfToken' => $this->csrfToken(),
         ]);
+    }
+
+    public function showRegistration(): void
+    {
+        $this->startSession();
+        $this->renderRegistration();
+    }
+
+    public function register(): void
+    {
+        $this->startSession();
+        $input = [
+            'nom' => $_POST['nom'] ?? '',
+            'prenom' => $_POST['prenom'] ?? '',
+            'email' => $_POST['email'] ?? '',
+        ];
+        $password = $_POST['password'] ?? '';
+        $confirmation = $_POST['password_confirmation'] ?? '';
+        if (!$this->hasValidCsrfToken()) {
+            $this->renderRegistration('Votre session a expiré. Veuillez réessayer.', null, $input);
+            return;
+        }
+
+        foreach ($input as $value) {
+            if (!is_string($value)) {
+                $this->renderRegistration('Veuillez saisir des informations valides.', null, []);
+                return;
+            }
+        }
+        if (
+            !is_string($password)
+            || !is_string($confirmation)
+            || trim($input['nom']) === ''
+            || trim($input['prenom']) === ''
+            || $this->stringLength(trim($input['nom'])) > 100
+            || $this->stringLength(trim($input['prenom'])) > 100
+            || strlen(trim($input['email'])) > 254
+            || filter_var(trim($input['email']), FILTER_VALIDATE_EMAIL) === false
+            || $this->stringLength($password) < 8
+            || strlen($password) > 1024
+            || $password !== $confirmation
+        ) {
+            $this->renderRegistration(
+                'Vérifiez les champs. Le mot de passe doit contenir au moins 8 caractères et les deux saisies doivent correspondre.',
+                null,
+                $input
+            );
+            return;
+        }
+
+        $input['nom'] = trim($input['nom']);
+        $input['prenom'] = trim($input['prenom']);
+        $input['email'] = trim($input['email']);
+        if ($this->utilisateurModel->emailExists($input['email'])) {
+            $this->renderRegistration('Cette adresse e-mail est déjà utilisée.', null, $input);
+            return;
+        }
+
+        $db = $this->app->db();
+        $db->beginTransaction();
+        try {
+            $userId = $this->utilisateurModel->createApplicantAccount([
+                'nom' => $input['nom'],
+                'prenom' => $input['prenom'],
+                'email' => $input['email'],
+                'password' => $password,
+            ]);
+            $now = gmdate('Y-m-d H:i:s');
+            $token = bin2hex(random_bytes(32));
+            $this->emailVerificationTokens->replaceForUser(
+                $userId,
+                $input['email'],
+                'inscription',
+                $token,
+                gmdate('Y-m-d H:i:s', time() + 86400),
+                $now
+            );
+            (new JournalActivite($db))->record(
+                'inscription_employe',
+                'utilisateur',
+                $userId,
+                'Nouvelle inscription employé : ' . $input['prenom'] . ' ' . $input['nom'] . '.',
+                ['prenom' => $input['prenom'], 'nom' => $input['nom'], 'email' => $input['email'], 'role' => 'candidat'],
+                $now
+            );
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+
+        $mailer = $this->emailLinkMailer();
+        $testLink = $mailer->localLink('/verification-email', $token);
+        $sent = $testLink !== null || $mailer->sendLink(
+            $input['email'],
+            'Vérifiez votre adresse e-mail',
+            "Bonjour,\n\nPour confirmer votre adresse e-mail et activer votre compte employé, ouvrez ce lien (valable 24 heures) :\n",
+            '/verification-email',
+            $token
+        );
+        $notice = 'Votre inscription est enregistrée. Confirmez votre adresse e-mail pour activer votre compte employé.';
+        $error = $sent ? null : 'Votre inscription est enregistrée, mais le lien n’a pas pu être envoyé. Vous pourrez le demander à nouveau.';
+        $this->renderRegistration($error, $notice, [], $testLink);
+    }
+
+    public function verifyEmail(): void
+    {
+        $this->startSession();
+        $this->app->response()->header('Cache-Control', 'no-store, private');
+        $this->app->response()->header('Referrer-Policy', 'no-referrer');
+        $token = $_GET['token'] ?? '';
+        $verification = is_string($token) ? $this->emailVerificationTokens->getValidByToken($token) : null;
+        if ($verification === null) {
+            $this->renderVerification(false, 'Ce lien est invalide ou expiré. Vous pouvez demander un nouveau lien.');
+            return;
+        }
+
+        $db = $this->app->db();
+        $now = gmdate('Y-m-d H:i:s');
+        $db->beginTransaction();
+        try {
+            if (
+                !$this->emailVerificationTokens->markUsed($token, $now)
+                || !$this->utilisateurModel->verifyEmail(
+                    (int) $verification['utilisateur_id'],
+                    (string) $verification['email_cible'],
+                    $now,
+                    $verification['motif'] === 'inscription'
+                )
+            ) {
+                $db->rollBack();
+                $this->renderVerification(false, 'Ce lien n’est plus valide. Demandez-en un nouveau.');
+                return;
+            }
+            (new JournalActivite($db))->record(
+                'verification_email',
+                'utilisateur',
+                (int) $verification['utilisateur_id'],
+                'Adresse e-mail vérifiée (' . $verification['motif'] . ').',
+                null,
+                $now
+            );
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+
+        if (
+            isset($_SESSION['auth_user']['id'])
+            && (int) $_SESSION['auth_user']['id'] === (int) $verification['utilisateur_id']
+            && $verification['motif'] === 'changement_email'
+        ) {
+            $_SESSION['auth_user']['email'] = $verification['email_cible'];
+        }
+        $message = $verification['motif'] === 'changement_email'
+            ? 'Votre nouvelle adresse e-mail est confirmée et remplace maintenant l’ancienne.'
+            : 'Votre adresse e-mail est confirmée. Votre compte employé est activé ; vous pouvez vous connecter.';
+        $this->renderVerification(true, $message);
+    }
+
+    public function showResendVerification(): void
+    {
+        $this->startSession();
+        $this->renderResendVerification();
+    }
+
+    public function resendVerification(): void
+    {
+        $this->startSession();
+        if (!$this->hasValidCsrfToken()) {
+            $this->renderResendVerification('Votre session a expiré. Veuillez réessayer.');
+            return;
+        }
+
+        $email = $_POST['email'] ?? '';
+        if (!is_string($email) || filter_var(trim($email), FILTER_VALIDATE_EMAIL) === false) {
+            $this->renderResendVerification('Veuillez saisir une adresse e-mail valide.', is_string($email) ? $email : '');
+            return;
+        }
+
+        $email = trim($email);
+        $applicant = $this->utilisateurModel->getUnverifiedApplicantByEmail($email);
+        $reason = 'inscription';
+        if ($applicant === null) {
+            $applicant = $this->utilisateurModel->getUserWithPendingEmail($email);
+            $reason = 'changement_email';
+        }
+        $testLink = null;
+        if ($applicant !== null) {
+            $lastRequest = $this->app->db()->prepare(
+                'SELECT MAX(created_at) FROM email_verification_tokens
+                 WHERE utilisateur_id = :id AND motif = :reason'
+            );
+            $lastRequest->execute([':id' => (int) $applicant['id'], ':reason' => $reason]);
+            $lastCreatedAt = $lastRequest->fetchColumn();
+            if (!is_string($lastCreatedAt) || strtotime($lastCreatedAt) <= time() - 60) {
+                $now = gmdate('Y-m-d H:i:s');
+                $token = bin2hex(random_bytes(32));
+                $this->emailVerificationTokens->replaceForUser(
+                    (int) $applicant['id'],
+                    $email,
+                    $reason,
+                    $token,
+                    gmdate('Y-m-d H:i:s', time() + 86400),
+                    $now
+                );
+                $mailer = $this->emailLinkMailer();
+                $testLink = $mailer->localLink('/verification-email', $token);
+                if ($testLink === null) {
+                    $mailer->sendLink(
+                        $email,
+                        'Vérifiez votre adresse e-mail',
+                        "Bonjour,\n\nPour confirmer votre adresse e-mail et activer votre compte employé, ouvrez ce lien (valable 24 heures) :\n",
+                        '/verification-email',
+                        $token
+                    );
+                }
+            }
+        }
+
+        $this->renderResendVerification(
+            null,
+            'Si une inscription employé non vérifiée correspond à cette adresse, un nouveau lien a été envoyé.',
+            $email,
+            $testLink
+        );
     }
 
     public function showForgotPassword(): void
@@ -247,6 +484,14 @@ class AuthentificationController
             $this->redirectWithError('Adresse e-mail ou mot de passe incorrect.');
             return;
         }
+        if (empty($user['email_verified_at'])) {
+            $this->redirectWithError('Veuillez confirmer votre adresse e-mail avant de vous connecter. Le lien peut être renvoyé depuis la page prévue à cet effet.');
+            return;
+        }
+        if ((int) $user['actif'] !== 1 || $user['statut_candidature'] !== 'acceptee') {
+            $this->redirectWithError('Adresse e-mail ou mot de passe incorrect.');
+            return;
+        }
 
         session_regenerate_id(true);
         $_SESSION['auth_user'] = [
@@ -273,12 +518,17 @@ class AuthentificationController
 
         $error = $_SESSION['auth_error'] ?? null;
         unset($_SESSION['auth_error']);
+        $role = $_SESSION['auth_user']['role'] ?? '';
+        $pendingClientOrdersCount = $role === 'employe'
+            ? (new CommandeClient($this->app->db()))->countPendingForEmployee((int) $_SESSION['auth_user']['id'])
+            : 0;
 
         $this->app->render('admin/tableau_de_bord/index', [
             'csrfToken' => $this->csrfToken(),
             'email' => $_SESSION['auth_user']['email'] ?? '',
-            'role' => $_SESSION['auth_user']['role'] ?? '',
+            'role' => $role,
             'error' => $error,
+            'pendingClientOrdersCount' => $pendingClientOrdersCount,
         ]);
     }
 
@@ -357,6 +607,7 @@ class AuthentificationController
                 SELECT
                     COUNT(*) AS total_produits,
                     COALESCE(SUM(quantite), 0) AS quantite_totale,
+                    COALESCE(SUM(prix * quantite), 0) AS valeur_stock,
                     SUM(CASE WHEN quantite = 0 THEN 1 ELSE 0 END) AS produits_rupture,
                     SUM(
                         CASE
@@ -443,7 +694,131 @@ class AuthentificationController
                 ->query($sqlStockParCategorie)
                 ->fetchAll(PDO::FETCH_ASSOC);
 
-            echo json_encode([
+            $role = $_SESSION['auth_user']['role'] ?? '';
+            $clientOrderEvolution = [];
+            $clientOrdersToday = 0;
+            if (in_array($role, ['admin', 'gestionnaire'], true)) {
+                $clientOrdersStatement = $db->prepare(
+                    'SELECT DATE(date_commande) AS jour, COUNT(*) AS total
+                     FROM commandes_clients
+                     WHERE date_commande >= :start_date AND date_commande < :end_date
+                     GROUP BY DATE(date_commande)'
+                );
+                $clientOrdersStatement->execute([
+                    ':start_date' => $startDate,
+                    ':end_date' => $tomorrowDate,
+                ]);
+                $clientOrdersByDay = [];
+                foreach ($clientOrdersStatement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $clientOrdersByDay[$row['jour']] = (int) $row['total'];
+                }
+
+                for ($offset = $period - 1; $offset >= 0; $offset--) {
+                    $date = $today->modify('-' . $offset . ' days')->format('Y-m-d');
+                    $clientOrderEvolution[] = [
+                        'date' => $date,
+                        'total' => $clientOrdersByDay[$date] ?? 0,
+                    ];
+                }
+                $clientOrdersToday = $clientOrdersByDay[$todayDate] ?? 0;
+            }
+
+            $administration = null;
+            $gestionnaire = null;
+            if ($role === 'admin') {
+                $clientRevenueStatement = $db->prepare(
+                    "SELECT DATE(cc.date_traitement) AS jour,
+                            COALESCE(SUM(cl.quantite * cl.prix_unitaire), 0) AS total
+                     FROM commandes_clients AS cc
+                     INNER JOIN commande_client_lignes AS cl ON cl.commande_client_id = cc.id
+                     WHERE cc.statut = 'traitee'
+                       AND cc.date_traitement >= :start_date
+                       AND cc.date_traitement < :end_date
+                     GROUP BY DATE(cc.date_traitement)"
+                );
+                $clientRevenueStatement->execute([
+                    ':start_date' => $startDate,
+                    ':end_date' => $tomorrowDate,
+                ]);
+                $clientRevenueByDay = [];
+                foreach ($clientRevenueStatement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    $clientRevenueByDay[$row['jour']] = (float) $row['total'];
+                }
+
+                $clientRevenueEvolution = [];
+                for ($offset = $period - 1; $offset >= 0; $offset--) {
+                    $date = $today->modify('-' . $offset . ' days')->format('Y-m-d');
+                    $clientRevenueEvolution[] = [
+                        'date' => $date,
+                        'total' => $clientRevenueByDay[$date] ?? 0,
+                    ];
+                }
+                $pendingClientOrders = (int) $db->query(
+                    "SELECT COUNT(*) FROM commandes_clients
+                     WHERE statut IN ('en_attente', 'assignee', 'en_preparation')"
+                )->fetchColumn();
+                $administration = [
+                    'valeur_stock' => (float) $stats['valeur_stock'],
+                    'commandes_clients' => [
+                        'aujourd_hui' => $clientOrdersToday,
+                        'periode' => array_sum(array_column($clientOrderEvolution, 'total')),
+                        'evolution' => $clientOrderEvolution,
+                    ],
+                    'recettes_clients' => [
+                        'periode' => array_sum(array_column($clientRevenueEvolution, 'total')),
+                        'evolution' => $clientRevenueEvolution,
+                    ],
+                    'commandes_clients_a_traiter' => $pendingClientOrders,
+                ];
+            } elseif ($role === 'gestionnaire') {
+                $clientOrderStatuses = [
+                    'en_attente' => 0,
+                    'assignee' => 0,
+                    'en_preparation' => 0,
+                    'traitee' => 0,
+                    'annulee' => 0,
+                ];
+                $clientOrderStatusesStatement = $db->query(
+                    'SELECT statut, COUNT(*) AS total
+                     FROM commandes_clients
+                     GROUP BY statut'
+                );
+                foreach ($clientOrderStatusesStatement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                    if (array_key_exists($row['statut'], $clientOrderStatuses)) {
+                        $clientOrderStatuses[$row['statut']] = (int) $row['total'];
+                    }
+                }
+
+                $treatedTodayStatement = $db->prepare(
+                    "SELECT COUNT(*) FROM commandes_clients
+                     WHERE statut = 'traitee'
+                       AND date_traitement >= :today
+                       AND date_traitement < :tomorrow"
+                );
+                $treatedTodayStatement->execute([
+                    ':today' => $todayDate,
+                    ':tomorrow' => $tomorrowDate,
+                ]);
+
+                $activeEmployees = (int) $db->query(
+                    "SELECT COUNT(*) FROM utilisateurs
+                     WHERE role = 'employe' AND actif = 1 AND deleted_at IS NULL"
+                )->fetchColumn();
+
+                $gestionnaire = [
+                    'commandes_clients' => [
+                        'aujourd_hui' => $clientOrdersToday,
+                        'periode' => array_sum(array_column($clientOrderEvolution, 'total')),
+                        'evolution' => $clientOrderEvolution,
+                    ],
+                    'commandes_a_attribuer' => $clientOrderStatuses['en_attente'],
+                    'commandes_en_cours' => $clientOrderStatuses['assignee'] + $clientOrderStatuses['en_preparation'],
+                    'commandes_traitees_aujourd_hui' => (int) $treatedTodayStatement->fetchColumn(),
+                    'employes_actifs' => $activeEmployees,
+                ];
+            }
+
+            $response = [
                 'success' => true,
 
                 'stats' => [
@@ -465,7 +840,15 @@ class AuthentificationController
 
                 'categories' => $stockParCategorie
 
-            ], JSON_UNESCAPED_UNICODE);
+            ];
+            if ($administration !== null) {
+                $response['administration'] = $administration;
+            }
+            if ($gestionnaire !== null) {
+                $response['gestionnaire'] = $gestionnaire;
+            }
+
+            echo json_encode($response, JSON_UNESCAPED_UNICODE);
 
         } catch (\Throwable $e) {
             error_log('Erreur dashboard : ' . $e->getMessage());
@@ -583,75 +966,68 @@ class AuthentificationController
 
     private function localPasswordResetLink(string $token): ?string
     {
-        $config = $this->app->get('app.config');
-        $baseUrl = is_array($config) ? ($config['password_reset']['base_url'] ?? '') : '';
-        $parsedBaseUrl = is_string($baseUrl) ? parse_url($baseUrl) : false;
-        $localHosts = ['localhost', '127.0.0.1', '::1', '[::1]'];
-        $requestAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-        if (
-            !is_string($baseUrl)
-            || !is_array($parsedBaseUrl)
-            || ($parsedBaseUrl['scheme'] ?? '') !== 'http'
-            || !in_array($parsedBaseUrl['host'] ?? '', $localHosts, true)
-            || !is_string($requestAddress)
-            || !in_array($requestAddress, ['127.0.0.1', '::1'], true)
-            || isset($parsedBaseUrl['user'])
-            || isset($parsedBaseUrl['pass'])
-            || isset($parsedBaseUrl['query'])
-            || isset($parsedBaseUrl['fragment'])
-        ) {
-            return null;
-        }
-
-        return rtrim($baseUrl, '/') . '/reinitialiser-mot-de-passe?token=' . rawurlencode($token);
+        return $this->emailLinkMailer()->localLink('/reinitialiser-mot-de-passe', $token);
     }
 
     private function sendPasswordResetEmail(string $email, string $token): bool
     {
+        return $this->emailLinkMailer()->sendLink(
+            $email,
+            'Réinitialisation de votre mot de passe',
+            "Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable pendant une heure) :\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.\n",
+            '/reinitialiser-mot-de-passe',
+            $token
+        );
+    }
+
+    private function emailLinkMailer(): EmailLinkMailer
+    {
         $config = $this->app->get('app.config');
-        $baseUrl = is_array($config) ? ($config['password_reset']['base_url'] ?? '') : '';
-        $fromEmail = is_array($config) ? ($config['password_reset']['from_email'] ?? '') : '';
-        $parsedBaseUrl = is_string($baseUrl) ? parse_url($baseUrl) : false;
-        $localHosts = ['localhost', '127.0.0.1', '::1'];
-        $isLocalHttpUrl = is_array($parsedBaseUrl)
-            && ($parsedBaseUrl['scheme'] ?? '') === 'http'
-            && in_array($parsedBaseUrl['host'] ?? '', $localHosts, true);
 
-        if (
-            !is_string($baseUrl)
-            || filter_var($baseUrl, FILTER_VALIDATE_URL) === false
-            || !is_array($parsedBaseUrl)
-            || (!in_array($parsedBaseUrl['scheme'] ?? '', ['https'], true) && !$isLocalHttpUrl)
-            || isset($parsedBaseUrl['user'])
-            || isset($parsedBaseUrl['pass'])
-            || isset($parsedBaseUrl['query'])
-            || isset($parsedBaseUrl['fragment'])
-            || !is_string($fromEmail)
-            || filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false
-        ) {
-            error_log('Password reset email is not configured with a valid base URL and sender address.');
-            return false;
-        }
+        return new EmailLinkMailer(is_array($config) ? $config : []);
+    }
 
-        $resetUrl = rtrim($baseUrl, '/') . '/reinitialiser-mot-de-passe?token=' . rawurlencode($token);
-        $subject = '=?UTF-8?B?' . base64_encode('Réinitialisation de votre mot de passe') . '?=';
-        $message = "Bonjour,\n\n"
-            . "Pour choisir un nouveau mot de passe, ouvrez ce lien (valable pendant une heure) :\n"
-            . $resetUrl
-            . "\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.\n";
-        $headers = [
-            'From: ' . $fromEmail,
-            'Content-Type: text/plain; charset=UTF-8',
-            'X-Mailer: PHP/' . PHP_VERSION,
-        ];
+    private function renderRegistration(
+        ?string $error = null,
+        ?string $notice = null,
+        array $input = [],
+        ?string $testLink = null
+    ): void {
+        $this->app->render('auth/inscription', [
+            'csrfToken' => $this->csrfToken(),
+            'error' => $error,
+            'notice' => $notice,
+            'input' => $input,
+            'testLink' => $testLink,
+        ]);
+    }
 
-        if (!mail($email, $subject, $message, implode("\r\n", $headers))) {
-            error_log('Unable to send a password reset email.');
-            return false;
-        }
+    private function renderVerification(bool $verified, string $message): void
+    {
+        $this->app->render('auth/verification_email', [
+            'verified' => $verified,
+            'message' => $message,
+        ]);
+    }
 
-        return true;
+    private function renderResendVerification(
+        ?string $error = null,
+        ?string $notice = null,
+        string $email = '',
+        ?string $testLink = null
+    ): void {
+        $this->app->render('auth/renvoyer_verification', [
+            'csrfToken' => $this->csrfToken(),
+            'error' => $error,
+            'notice' => $notice,
+            'email' => $email,
+            'testLink' => $testLink,
+        ]);
+    }
+
+    private function stringLength(string $value): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
     }
 
     private function redirectWithError(string $message): void

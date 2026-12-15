@@ -20,7 +20,7 @@
     <script src="/js/theme.js"></script>
 </head>
 
-<body data-app="stockroom" data-name="Stockroom" data-page="dashboard"><a class="skip-link" href="#main">Aller au contenu</a>
+<body class="<?= ($role ?? '') === 'admin' ? 'admin-dashboard-page' : '' ?>" data-app="stockroom" data-name="Stockroom" data-page="dashboard"><a class="skip-link" href="#main">Aller au contenu</a>
     <div class="shell">
         <?php $activePage = 'dashboard'; include __DIR__ . '/../partials/sidebar.php'; ?>
         <div class="content">
@@ -28,9 +28,13 @@
             <main class="main" id="main">
                 <div class="page-head">
                     <div>
-                        
-                        <h1>Sachez ce qui se trouve sur l'étagère.</h1>
-                        <p>Gestion des stocks, achats et réceptions. Un seul espace de travail, de la commande à l'emplacement de stockage.</p>
+                        <?php if (($role ?? '') === 'admin'): ?>
+                            <h1>Vue d’ensemble de l’entreprise</h1>
+                            <p>Suivez les ventes, les commandes, les stocks et les opérations clés.</p>
+                        <?php else: ?>
+                            <h1>Sachez ce qui se trouve sur l'étagère.</h1>
+                            <p>Gestion des stocks, achats et réceptions. Un seul espace de travail, de la commande à l'emplacement de stockage.</p>
+                        <?php endif; ?>
                     </div>
                     <div class="actions"><a class="button primary" href="/stock">Voir le stock</a></div>
                 </div>
@@ -39,6 +43,16 @@
                         <p class="error"><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></p>
                     </div>
                 <?php endif; ?>
+                <?php if (($role ?? '') === 'employe' && ($pendingClientOrdersCount ?? 0) > 0): ?>
+                    <section class="notice employee-order-alert" role="status">
+                        <p>
+                            Vous avez <?= (int) $pendingClientOrdersCount ?>
+                            commande<?= (int) $pendingClientOrdersCount === 1 ? '' : 's' ?> client<?= (int) $pendingClientOrdersCount === 1 ? '' : 's' ?>
+                            à traiter ou en préparation.
+                            <a href="/employe/commandes">Consulter mes commandes</a>
+                        </p>
+                    </section>
+                <?php endif; ?>
                 <noscript>
                     
                 </noscript>
@@ -46,11 +60,11 @@
                 <section class="panel order-evolution-panel" aria-labelledby="order-evolution-title">
                     <div class="panel-head order-evolution-head">
                         <div>
-                            <h2 id="order-evolution-title">Commandes reçues</h2>
-                            <p class="muted">Évolution du nombre de commandes enregistrées.</p>
+                            <h2 id="order-evolution-title">Commandes fournisseurs reçues</h2>
+                            <p class="muted">Évolution du nombre de réceptions enregistrées.</p>
                         </div>
                         <label class="period-control" for="order-period">
-                            Période
+                            Période affichée
                             <select id="order-period" name="periode">
                                 <option value="7">7 derniers jours</option>
                                 <option value="30">30 derniers jours</option>
@@ -60,17 +74,55 @@
                     </div>
                     <div class="order-evolution-content">
                         <div class="orders-today" aria-live="polite">
-                            <p class="eyebrow">Commandes du jour</p>
+                            <p class="eyebrow">Réceptions aujourd'hui</p>
                             <strong id="orders-today-value">—</strong>
-                            <p class="muted">Commandes reçues aujourd'hui</p>
+                            <p class="muted">Réceptions fournisseurs aujourd'hui</p>
                         </div>
                         <div class="order-chart-scroll" tabindex="0" role="region"
-                            aria-label="Graphique de l'évolution des commandes">
+                            aria-label="Graphique des commandes fournisseurs reçues">
                             <div class="order-chart" id="order-evolution-chart" role="list"
-                                aria-label="Nombre de commandes reçues chaque jour"></div>
+                                aria-label="Nombre de réceptions fournisseurs chaque jour"></div>
                         </div>
                     </div>
                 </section>
+                <?php if (($role ?? '') === 'admin'): ?>
+                    <section class="panel order-evolution-panel" aria-labelledby="client-orders-title">
+                        <div class="panel-head order-evolution-head">
+                            <div>
+                                <h2 id="client-orders-title">Commandes des clients</h2>
+                                <p class="muted">Nombre de commandes créées chaque jour, tous statuts confondus.</p>
+                            </div>
+                            <a class="button" href="/gestionnaire/commandes">Voir les commandes</a>
+                        </div>
+                        <div class="order-evolution-content">
+                            <div class="orders-today" aria-live="polite">
+                                <p class="eyebrow">Commandes clients aujourd'hui</p>
+                                <strong id="client-orders-today-value">—</strong>
+                                <p class="muted">Nouvelles commandes</p>
+                            </div>
+                            <div class="order-chart-scroll" tabindex="0" role="region"
+                                aria-label="Graphique du nombre de commandes clients">
+                                <div class="order-chart" id="client-orders-evolution-chart" role="list"
+                                    aria-label="Commandes clients créées chaque jour"></div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="panel order-evolution-panel" aria-labelledby="client-revenue-title">
+                        <div class="panel-head">
+                            <div>
+                                <h2 id="client-revenue-title">Recettes estimées des commandes traitées</h2>
+                                <p class="muted">Somme des quantités et prix enregistrés; les paiements ne sont pas suivis dans l’application.</p>
+                            </div>
+                        </div>
+                        <div class="pad">
+                            <div class="order-chart-scroll" tabindex="0" role="region"
+                                aria-label="Graphique des recettes estimées par jour">
+                                <div class="order-chart" id="client-revenue-evolution-chart" role="list"
+                                    aria-label="Recettes estimées des commandes traitées chaque jour"></div>
+                            </div>
+                        </div>
+                    </section>
+                <?php endif; ?>
                 <div class="split">
                     <section class="panel">
                         <div class="panel-head reorder-panel-head">

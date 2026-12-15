@@ -271,8 +271,8 @@ class CategorieController{
             $this->app->redirect('/connexion');
             return false;
         }
-        if (($_SESSION['auth_user']['role'] ?? '') !== 'admin') {
-            $_SESSION['auth_error'] = 'Cette page est réservée aux administrateurs.';
+        if (!in_array($_SESSION['auth_user']['role'] ?? '', ['admin', 'gestionnaire'], true)) {
+            $_SESSION['auth_error'] = 'Cette page est réservée aux administrateurs et aux gestionnaires.';
             $this->app->redirect('/dashboard');
             return false;
         }

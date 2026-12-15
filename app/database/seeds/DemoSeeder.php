@@ -31,10 +31,11 @@ class DemoSeeder extends Seeder
         $hash = fn(string $p) => password_hash($p, PASSWORD_DEFAULT);
 
         $this->insertBatch('utilisateurs', [
-            ['nom' => 'Rakoto',     'prenom' => 'Rojo',    'email' => 'admin@easystock.mg',   'mot_de_passe' => $hash('admin123'),   'role' => 'admin',   'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
-            ['nom' => 'Rasoa',      'prenom' => 'Sitraka', 'email' => 'sitraka@easystock.mg', 'mot_de_passe' => $hash('employe123'), 'role' => 'employe', 'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
-            ['nom' => 'Andria',     'prenom' => 'Tiana',   'email' => 'tiana@easystock.mg',   'mot_de_passe' => $hash('employe123'), 'role' => 'employe', 'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 0, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
-            ['nom' => 'Randria',    'prenom' => 'Miora',   'email' => 'miora@easystock.mg',   'mot_de_passe' => $hash('employe123'), 'role' => 'employe', 'actif' => 0, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
+            ['nom' => 'Rakoto',     'prenom' => 'Rojo',    'email' => 'admin@easystock.mg',   'email_verified_at' => $now, 'mot_de_passe' => $hash('admin123'),   'role' => 'admin',   'statut_candidature' => 'acceptee', 'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
+            ['nom' => 'Rasoa',      'prenom' => 'Sitraka', 'email' => 'sitraka@easystock.mg', 'email_verified_at' => $now, 'mot_de_passe' => $hash('employe123'), 'role' => 'employe', 'statut_candidature' => 'acceptee', 'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
+            ['nom' => 'Andria',     'prenom' => 'Tiana',   'email' => 'tiana@easystock.mg',   'email_verified_at' => $now, 'mot_de_passe' => $hash('employe123'), 'role' => 'employe', 'statut_candidature' => 'acceptee', 'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 0, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
+            ['nom' => 'Randria',    'prenom' => 'Miora',   'email' => 'miora@easystock.mg',   'email_verified_at' => $now, 'mot_de_passe' => $hash('employe123'), 'role' => 'employe', 'statut_candidature' => 'acceptee', 'actif' => 0, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
+            ['nom' => 'Démo',       'prenom' => 'Gestionnaire', 'email' => 'gestionnaire@easystock.mg', 'email_verified_at' => $now, 'mot_de_passe' => $hash('gestionnaire123'), 'role' => 'gestionnaire', 'statut_candidature' => 'acceptee', 'actif' => 1, 'langue' => 'fr', 'notifications_actives' => 1, 'deleted_at' => null, 'created_at' => $now, 'updated_at' => $now],
         ]);
     }
 

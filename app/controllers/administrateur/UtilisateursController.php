@@ -1,9 +1,11 @@
 <?php
 
-namespace app\controllers;
+namespace app\controllers\administrateur;
 
 use app\models\Utilisateur;
+use app\models\EmailVerificationToken;
 use app\models\JournalActivite;
+use app\utils\EmailLinkMailer;
 use flight\Engine;
 
 class UtilisateursController
@@ -11,12 +13,14 @@ class UtilisateursController
     protected Engine $app;
     private Utilisateur $utilisateurModel;
     private JournalActivite $journal;
+    private EmailVerificationToken $verificationTokens;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->utilisateurModel = new Utilisateur($app->db());
         $this->journal = new JournalActivite($app->db());
+        $this->verificationTokens = new EmailVerificationToken($app->db());
     }
 
     public function index(): void
@@ -39,7 +43,7 @@ class UtilisateursController
         }
 
         $role = $_GET['role'] ?? '';
-        if (!is_string($role) || !in_array($role, ['', 'admin', 'employe'], true)) {
+        if (!is_string($role) || !in_array($role, ['', 'admin', 'gestionnaire', 'employe'], true)) {
             $role = '';
             $inputErrors[] = 'Le filtre de rôle est invalide.';
         }
@@ -250,11 +254,37 @@ class UtilisateursController
             return;
         }
 
+        $emailChanged = $data['email'] !== $existing['email'];
+        if ($emailChanged && $data['actif'] !== '1') {
+            $this->renderForm($data, 'Activez le compte avant de demander la vérification d’une nouvelle adresse.', 'Modifier un utilisateur', '/utilisateurs/' . $userId, [
+                ['label' => 'Utilisateurs', 'url' => '/utilisateurs'],
+                ['label' => $existing['prenom'] . ' ' . $existing['nom'], 'url' => '/utilisateurs/' . $userId],
+                ['label' => 'Modifier'],
+            ], $userId);
+            return;
+        }
+
         $db = $this->app->db();
         $db->beginTransaction();
+        $verificationToken = null;
         try {
             if (!$this->utilisateurModel->updateAccount($userId, $data)) {
                 throw new \RuntimeException('Impossible de modifier le compte utilisateur.');
+            }
+            if ($emailChanged) {
+                $now = gmdate('Y-m-d H:i:s');
+                if (!$this->utilisateurModel->stageEmailChange($userId, $data['email'], $now)) {
+                    throw new \RuntimeException('Impossible de mettre cette adresse e-mail en attente de vérification.');
+                }
+                $verificationToken = bin2hex(random_bytes(32));
+                $this->verificationTokens->replaceForUser(
+                    $userId,
+                    $data['email'],
+                    'changement_email',
+                    $verificationToken,
+                    gmdate('Y-m-d H:i:s', time() + 86400),
+                    $now
+                );
             }
             $this->journal->record(
                 'modification',
@@ -270,7 +300,26 @@ class UtilisateursController
             throw $error;
         }
 
-        $_SESSION['users_notice'] = 'Les modifications ont été enregistrées.';
+        if ($emailChanged && $verificationToken !== null) {
+            $config = $this->app->get('app.config');
+            $mailer = new EmailLinkMailer(is_array($config) ? $config : []);
+            $testLink = $mailer->localLink('/verification-email', $verificationToken);
+            $sent = $testLink !== null || $mailer->sendLink(
+                $data['email'],
+                'Vérifiez votre nouvelle adresse e-mail',
+                "Bonjour,\n\nPour remplacer l’adresse e-mail de votre compte, ouvrez ce lien (valable 24 heures) :\n",
+                '/verification-email',
+                $verificationToken
+            );
+            $_SESSION['users_notice'] = $sent
+                ? 'Les modifications ont été enregistrées. La nouvelle adresse sera activée après vérification.'
+                : 'Les modifications sont enregistrées, mais l’e-mail de vérification n’a pas pu être envoyé.';
+            if ($testLink !== null) {
+                $_SESSION['pending_email_test_link'] = $testLink;
+            }
+        } else {
+            $_SESSION['users_notice'] = 'Les modifications ont été enregistrées.';
+        }
         $this->app->redirect('/utilisateurs/' . $userId);
     }
 
@@ -345,7 +394,7 @@ class UtilisateursController
         if (strlen($data['email']) > 254 || filter_var($data['email'], FILTER_VALIDATE_EMAIL) === false) {
             return 'Veuillez saisir une adresse e-mail valide.';
         }
-        if (!in_array($data['role'], ['admin', 'employe'], true)) {
+        if (!in_array($data['role'], ['admin', 'gestionnaire', 'employe'], true)) {
             return 'Veuillez sélectionner un rôle valide.';
         }
         if (!in_array($data['actif'], ['0', '1'], true)) {
@@ -363,6 +412,12 @@ class UtilisateursController
 
         if ($this->utilisateurModel->emailExists($data['email'], $userId)) {
             return 'Cette adresse e-mail est déjà utilisée.';
+        }
+        if (!$isNew && $userId !== null) {
+            $existing = $this->utilisateurModel->getActiveById($userId);
+            if ($existing !== null && $existing['email'] !== $data['email'] && $data['actif'] !== '1') {
+                return 'Activez le compte avant de demander la vérification d’une nouvelle adresse.';
+            }
         }
 
         return null;

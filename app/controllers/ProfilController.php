@@ -4,6 +4,8 @@ namespace app\controllers;
 
 use app\models\Utilisateur;
 use app\models\JournalActivite;
+use app\models\EmailVerificationToken;
+use app\utils\EmailLinkMailer;
 use flight\Engine;
 
 class ProfilController
@@ -11,12 +13,14 @@ class ProfilController
     private Engine $app;
     private Utilisateur $utilisateurModel;
     private JournalActivite $journal;
+    private EmailVerificationToken $verificationTokens;
 
     public function __construct(Engine $app)
     {
         $this->app = $app;
         $this->utilisateurModel = new Utilisateur($app->db());
         $this->journal = new JournalActivite($app->db());
+        $this->verificationTokens = new EmailVerificationToken($app->db());
     }
 
     public function show(): void
@@ -77,13 +81,32 @@ class ProfilController
             return;
         }
 
+        $emailChanged = $email !== $user['email'];
+        $verificationToken = null;
+        $now = gmdate('Y-m-d H:i:s');
         $db = $this->app->db();
         $db->beginTransaction();
         try {
-            if (!$this->utilisateurModel->updateProfile($userId, $prenom, $nom, $email)) {
+            if (!$this->utilisateurModel->updateProfile($userId, $prenom, $nom)) {
                 $db->rollBack();
                 $this->renderProfile($user, ['profile' => 'Impossible de mettre à jour le profil.']);
                 return;
+            }
+            if ($emailChanged) {
+                if (!$this->utilisateurModel->stageEmailChange($userId, $email, $now)) {
+                    $db->rollBack();
+                    $this->renderProfile($user, ['profile' => 'Impossible de mettre cette adresse en attente de vérification.']);
+                    return;
+                }
+                $verificationToken = bin2hex(random_bytes(32));
+                $this->verificationTokens->replaceForUser(
+                    $userId,
+                    $email,
+                    'changement_email',
+                    $verificationToken,
+                    gmdate('Y-m-d H:i:s', time() + 86400),
+                    $now
+                );
             }
             $this->journal->record('modification', 'utilisateur', $userId, 'Profil personnel modifié.');
             $db->commit();
@@ -96,8 +119,26 @@ class ProfilController
 
         $_SESSION['auth_user']['prenom'] = $prenom;
         $_SESSION['auth_user']['nom'] = $nom;
-        $_SESSION['auth_user']['email'] = $email;
-        $_SESSION['profile_notice'] = 'Votre profil a été mis à jour.';
+        if ($emailChanged && $verificationToken !== null) {
+            $config = $this->app->get('app.config');
+            $mailer = new EmailLinkMailer(is_array($config) ? $config : []);
+            $testLink = $mailer->localLink('/verification-email', $verificationToken);
+            $sent = $testLink !== null || $mailer->sendLink(
+                $email,
+                'Vérifiez votre nouvelle adresse e-mail',
+                "Bonjour,\n\nPour remplacer l’adresse e-mail de votre compte, ouvrez ce lien (valable 24 heures) :\n",
+                '/verification-email',
+                $verificationToken
+            );
+            $_SESSION['profile_notice'] = $sent
+                ? 'Votre profil a été mis à jour. La nouvelle adresse sera activée après vérification.'
+                : 'Votre profil est mis à jour, mais le lien de vérification n’a pas pu être envoyé.';
+            if ($testLink !== null) {
+                $_SESSION['pending_email_test_link'] = $testLink;
+            }
+        } else {
+            $_SESSION['profile_notice'] = 'Votre profil a été mis à jour.';
+        }
         $this->app->redirect('/profil');
     }
 

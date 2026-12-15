@@ -26,6 +26,10 @@ $profileValue = static function (string $field) use ($profileInput, $user): stri
                 <?php if (!empty($notice)): ?>
                     <p class="auth-success" role="status"><?= htmlspecialchars((string) $notice, ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
+                <?php if (!empty($_SESSION['pending_email_test_link'])): ?>
+                    <p class="auth-success">Lien de test local : <a href="<?= htmlspecialchars((string) $_SESSION['pending_email_test_link'], ENT_QUOTES, 'UTF-8') ?>">confirmer la nouvelle adresse</a></p>
+                    <?php unset($_SESSION['pending_email_test_link']); ?>
+                <?php endif; ?>
 
                 <div class="profile-grid">
                     <section class="data-card">
@@ -50,6 +54,10 @@ $profileValue = static function (string $field) use ($profileInput, $user): stri
                                 <div class="user-form-field user-form-field-wide">
                                     <label for="profile-email">Adresse e-mail</label>
                                     <input id="profile-email" name="email" type="email" value="<?= $profileValue('email') ?>" maxlength="254" autocomplete="email" required>
+                                    <?php if (!empty($user['email_en_attente'])): ?>
+                                        <small>Nouvelle adresse en attente de confirmation : <?= htmlspecialchars($user['email_en_attente'], ENT_QUOTES, 'UTF-8') ?>. L’adresse actuelle reste utilisée jusque-là.</small>
+                                        <a class="text-link" href="/verification-email/renvoyer">Renvoyer le lien de vérification</a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                             <div class="form-actions">

@@ -449,6 +449,10 @@ footer {
     font-size: 0.9rem;
 }
 
+.auth-error[hidden] {
+    display: none;
+}
+
 .auth-success {
     margin: 0 0 22px;
     padding: 12px 14px;
@@ -981,6 +985,215 @@ footer {
     color: #26374c;
 }
 
+.user-profile-page {
+    background: #f1f3f6;
+}
+
+.user-profile-subtitle {
+    margin-bottom: 0;
+    color: #728094;
+    font-size: 0.92rem;
+}
+
+.user-profile-card {
+    padding: 0;
+}
+
+.user-profile-hero {
+    display: grid;
+    position: relative;
+    top: auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    width: auto;
+    padding: clamp(20px, 3vw, 32px);
+    border-bottom: 1px solid #e8edf3;
+    border-radius: 14px 14px 0 0;
+    background: linear-gradient(120deg, #fff 0%, #f8fafc 100%);
+    z-index: auto;
+}
+
+.user-profile-avatar {
+    display: grid;
+    width: 68px;
+    height: 68px;
+    place-items: center;
+    border: 1px solid #dce5f0;
+    border-radius: 20px;
+    color: #03224C;
+    background: #eaf0f8;
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+.user-profile-identity {
+    min-width: 0;
+}
+
+.user-profile-caption {
+    margin-bottom: 3px;
+    color: #a87516;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.user-profile-identity h2 {
+    margin-bottom: 3px;
+    color: #03224C;
+    font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+    overflow-wrap: anywhere;
+}
+
+.user-profile-identity > p:last-child {
+    margin-bottom: 0;
+    color: #64748b;
+    overflow-wrap: anywhere;
+}
+
+.user-profile-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.user-profile-badge {
+    display: inline-flex;
+    min-height: 30px;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.user-profile-role {
+    color: #17477d;
+    background: #eaf1fa;
+}
+
+.user-profile-badge.is-enabled {
+    color: #23643a;
+    background: #e8f7ed;
+}
+
+.user-profile-badge.is-disabled {
+    color: #79551a;
+    background: #fff4dc;
+}
+
+.user-profile-pending-email {
+    display: grid;
+    gap: 3px;
+    margin: 20px 24px 0;
+    padding: 14px 16px;
+    border: 1px solid #f1d89e;
+    border-radius: 10px;
+    color: #62480e;
+    background: #fff9e9;
+}
+
+.user-profile-pending-email span {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.user-profile-pending-email small {
+    color: #806b37;
+}
+
+.user-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 24px;
+}
+
+.user-profile-group {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid #e8edf3;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.user-profile-group h3 {
+    margin-bottom: 16px;
+    color: #03224C;
+    font-size: 0.96rem;
+}
+
+.user-profile-fields {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+}
+
+.user-profile-field {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.user-profile-field dt {
+    color: #728094;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.user-profile-field dd {
+    margin: 0;
+    color: #26374c;
+    font-size: 0.91rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.user-profile-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid #e8edf3;
+    border-radius: 0 0 14px 14px;
+    color: #728094;
+    background: #fff;
+    font-size: 0.82rem;
+    text-align: left;
+}
+
+.user-profile-footer strong {
+    color: #26374c;
+}
+
+@media (max-width: 1000px) {
+    .user-profile-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .user-profile-heading .page-heading-actions {
+        width: 100%;
+    }
+
+    .user-profile-hero {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .user-profile-badges {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+}
+
 .user-form {
     width: 100%;
 }
@@ -1200,6 +1413,31 @@ footer {
 
     .user-details dd {
         margin-bottom: 10px;
+    }
+
+    .user-profile-hero {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .user-profile-badges {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+
+    .user-profile-grid {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .user-profile-pending-email {
+        margin: 16px 16px 0;
+    }
+
+    .user-profile-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 16px;
     }
 }
 

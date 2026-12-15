@@ -19,7 +19,8 @@ class AuthMiddleware
 
         $stmt = \Flight::db()->prepare(
             'SELECT session_version FROM utilisateurs
-             WHERE id = :id AND actif = 1 AND deleted_at IS NULL
+             WHERE id = :id AND actif = 1 AND email_verified_at IS NOT NULL
+               AND statut_candidature = \'acceptee\' AND deleted_at IS NULL
              LIMIT 1'
         );
         $stmt->execute([':id' => $userId]);

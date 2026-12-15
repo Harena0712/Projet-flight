@@ -105,7 +105,13 @@ class Produit
         $sortColumn = $sortColumns[$sort] ?? $sortColumns['id'];
         $sortDirection = strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC';
 
-        $sql = 'SELECT p.*, c.nom AS categorie_nom
+        $sql = 'SELECT p.*, c.nom AS categorie_nom,
+                       MAX(0, p.quantite - COALESCE((
+                           SELECT SUM(cl.quantite)
+                           FROM commande_client_lignes AS cl
+                           INNER JOIN commandes_clients AS cc ON cc.id = cl.commande_client_id
+                           WHERE cl.produit_id = p.id AND cc.statut IN (\'en_attente\', \'assignee\', \'en_preparation\')
+                       ), 0)) AS quantite_disponible
                 FROM produits p
                 LEFT JOIN categories c ON c.id = p.categorie_id
                 WHERE p.deleted_at IS NULL';
@@ -145,7 +151,13 @@ class Produit
     public function getDetailsById(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT p.*, c.nom AS categorie_nom
+            'SELECT p.*, c.nom AS categorie_nom,
+                    MAX(0, p.quantite - COALESCE((
+                        SELECT SUM(cl.quantite)
+                        FROM commande_client_lignes AS cl
+                        INNER JOIN commandes_clients AS cc ON cc.id = cl.commande_client_id
+                        WHERE cl.produit_id = p.id AND cc.statut IN (\'en_attente\', \'assignee\', \'en_preparation\')
+                    ), 0)) AS quantite_disponible
              FROM produits p
              LEFT JOIN categories c ON c.id = p.categorie_id
              WHERE p.id = :id AND p.deleted_at IS NULL'

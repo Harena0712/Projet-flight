@@ -1,6 +1,6 @@
 <?php
 
-namespace app\controllers;
+namespace app\controllers\administrateur;
 
 use app\models\JournalActivite;
 use flight\Engine;
@@ -34,8 +34,8 @@ class HistoriqueController
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-        if (($_SESSION['auth_user']['role'] ?? '') !== 'admin') {
-            $_SESSION['auth_error'] = 'Cette page est réservée aux administrateurs.';
+        if (!in_array($_SESSION['auth_user']['role'] ?? '', ['admin', 'gestionnaire'], true)) {
+            $_SESSION['auth_error'] = 'Cette page est réservée aux administrateurs et aux gestionnaires.';
             $this->app->redirect('/dashboard');
             return;
         }

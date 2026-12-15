@@ -50,8 +50,11 @@ async function chargerDashboard() {
             throw new Error(data.message || 'Erreur de chargement');
         }
 
-        afficherStatistiques(data.stats);
+        afficherStatistiques(data.stats, data.administration);
         afficherEvolutionCommandes(data.commandes);
+        if (data.administration) {
+            afficherIndicateursAdministration(data.administration);
+        }
         afficherReapprovisionnement(data.reapprovisionnement);
         afficherDerniersMouvements(data.mouvements);
         afficherStockParCategorie(data.categories);
@@ -65,6 +68,16 @@ async function chargerDashboard() {
         document.getElementById('orders-today-value').textContent = '—';
         document.getElementById('order-evolution-chart').innerHTML =
             '<p class="empty">Impossible de charger l’évolution des commandes.</p>';
+        const clientOrdersToday = document.getElementById('client-orders-today-value');
+        if (clientOrdersToday) {
+            clientOrdersToday.textContent = '—';
+        }
+        ['client-orders-evolution-chart', 'client-revenue-evolution-chart'].forEach(id => {
+            const chart = document.getElementById(id);
+            if (chart) {
+                chart.innerHTML = '<p class="empty">Impossible de charger les données.</p>';
+            }
+        });
 
         document.getElementById('reorder-rows').innerHTML =
             '<tr><td colspan="4">Impossible de charger les produits.</td></tr>';
@@ -74,7 +87,7 @@ async function chargerDashboard() {
     }
 }
 
-function afficherStatistiques(stats) {
+function afficherStatistiques(stats, administration = null) {
     const container = document.getElementById('stock-stats');
 
     const cartes = [
@@ -100,31 +113,92 @@ function afficherStatistiques(stats) {
         }
     ];
 
-    container.innerHTML = cartes.map(carte => `
-        <article class="panel">
-            <div class="pad">
-                <p class="eyebrow">${carte.titre}</p>
-                <h2>${Number(carte.valeur).toLocaleString('fr-FR')}</h2>
-                <p class="muted">${carte.description}</p>
-            </div>
-        </article>
-    `).join('');
+    if (administration) {
+        cartes.push(
+            {
+                titre: 'Valeur du stock',
+                valeur: formatMontant(administration.valeur_stock),
+                description: 'Au prix catalogue actuel'
+            },
+            {
+                titre: 'Commandes clients sur la période',
+                valeur: administration.commandes_clients.periode,
+                description: 'Commandes créées'
+            },
+            {
+                titre: 'Recettes estimées sur la période',
+                valeur: formatMontant(administration.recettes_clients.periode),
+                description: 'Commandes traitées'
+            },
+            {
+                titre: 'Commandes clients à suivre',
+                valeur: administration.commandes_clients_a_traiter,
+                description: 'En attente, attribuées ou en préparation'
+            }
+        );
+    }
+
+    container.innerHTML = cartes.map(carte => {
+        const valeurAffichee = typeof carte.valeur === 'number'
+            ? carte.valeur.toLocaleString('fr-FR')
+            : echapperHTML(carte.valeur);
+
+        return `
+            <article class="panel">
+                <div class="pad">
+                    <p class="eyebrow">${carte.titre}</p>
+                    <h2>${valeurAffichee}</h2>
+                    <p class="muted">${carte.description}</p>
+                </div>
+            </article>
+        `;
+    }).join('');
 }
 
 function afficherEvolutionCommandes(commandes) {
     const todayValue = document.getElementById('orders-today-value');
-    const chart = document.getElementById('order-evolution-chart');
-    const evolution = commandes.evolution;
-
     todayValue.textContent = Number(commandes.aujourd_hui).toLocaleString('fr-FR');
+    afficherGraphiqueEvolution(
+        'order-evolution-chart',
+        commandes.evolution,
+        'count',
+        'Aucune réception fournisseur pour cette période.'
+    );
+}
 
+function afficherIndicateursAdministration(administration) {
+    const clientOrdersToday = document.getElementById('client-orders-today-value');
+    if (clientOrdersToday) {
+        clientOrdersToday.textContent = Number(administration.commandes_clients.aujourd_hui)
+            .toLocaleString('fr-FR');
+    }
+    afficherGraphiqueEvolution(
+        'client-orders-evolution-chart',
+        administration.commandes_clients.evolution,
+        'count',
+        'Aucune commande client pour cette période.'
+    );
+    afficherGraphiqueEvolution(
+        'client-revenue-evolution-chart',
+        administration.recettes_clients.evolution,
+        'currency',
+        'Aucune recette de commande traitée pour cette période.'
+    );
+}
+
+function afficherGraphiqueEvolution(elementId, evolution, type, emptyMessage) {
+    const chart = document.getElementById(elementId);
+    if (!chart) {
+        return;
+    }
     if (!Array.isArray(evolution) || evolution.length === 0) {
-        chart.innerHTML = '<p class="empty">Aucune donnée de commande pour cette période.</p>';
+        chart.innerHTML = `<p class="empty">${echapperHTML(emptyMessage)}</p>`;
         return;
     }
 
     const maxTotal = Math.max(...evolution.map(point => Number(point.total) || 0));
-    chart.style.setProperty('--chart-width', `${evolution.length * 28}px`);
+    const itemWidth = type === 'currency' ? 64 : 28;
+    chart.style.setProperty('--chart-width', `${evolution.length * itemWidth}px`);
     chart.innerHTML = evolution.map(point => {
         const total = Math.max(0, Number(point.total) || 0);
         const hauteur = maxTotal > 0 ? Math.max(4, (total / maxTotal) * 100) : 2;
@@ -136,16 +210,29 @@ function afficherEvolutionCommandes(commandes) {
                 month: '2-digit',
                 timeZone: 'UTC'
             });
-        const accessibleLabel = `${dateLabel} : ${total} commande(s)`;
+        const fullValue = type === 'currency' ? formatMontant(total) : total.toLocaleString('fr-FR');
+        const displayValue = type === 'currency'
+            ? `${new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(total)} Ar`
+            : total.toLocaleString('fr-FR');
+        const accessibleLabel = type === 'currency'
+            ? `${dateLabel} : ${fullValue} de recettes estimées`
+            : `${dateLabel} : ${fullValue} commande(s)`;
 
         return `
-            <div class="order-chart-item" role="listitem" aria-label="${accessibleLabel}" title="${accessibleLabel}">
-                <span>${total}</span>
+            <div class="order-chart-item ${type === 'currency' ? 'revenue-chart-item' : ''}" role="listitem" aria-label="${accessibleLabel}" title="${accessibleLabel}">
+                <span>${displayValue}</span>
                 <i style="height: ${hauteur}%"></i>
                 <small>${dateLabel}</small>
             </div>
         `;
     }).join('');
+}
+
+function formatMontant(value) {
+    const amount = Number(value);
+    return `${(Number.isFinite(amount) ? amount : 0).toLocaleString('fr-FR', {
+        maximumFractionDigits: 2
+    })} Ar`;
 }
 
 function afficherReapprovisionnement(produits) {

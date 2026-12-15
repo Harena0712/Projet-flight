@@ -24,7 +24,7 @@ if (!isset($csrfToken)) {
     <link rel="stylesheet" href="/css/style.css">
 </head>
 
-<body>
+<body class="admin-corbeille-page">
 
     <a class="skip-link" href="#main">Aller au contenu</a>
 

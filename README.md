@@ -1,6 +1,6 @@
 # EasyStock
 
-EasyStock est une application web de gestion de stock construite avec FlightPHP. Elle propose une connexion par rôles, un tableau de bord, la gestion des produits et des mouvements, ainsi que la réception de commandes fournisseurs qui met à jour le stock et crée les mouvements d’entrée associés.
+EasyStock est une application web de gestion de stock construite avec FlightPHP. Les visiteurs peuvent consulter le catalogue et commander sans compte. Les commandes sont ensuite attribuées par un gestionnaire à un employé, qui les prépare en enregistrant les mouvements de sortie. L’application comprend aussi des espaces administrateur, gestionnaire et employé, la gestion des produits et mouvements, et la réception des commandes fournisseurs.
 
 ## Démarrage rapide
 
@@ -28,6 +28,14 @@ composer start
 Ouvrez ensuite [http://localhost:8000](http://localhost:8000). Le script `composer start` lance le serveur PHP intégré avec `public/` comme racine web.
 
 Le dépôt contient déjà `app/database/database.sqlite`, avec les migrations et les données de démonstration. La commande `migrate` applique uniquement les migrations manquantes et ne réinitialise pas les données.
+
+La page d’accueil `/` ouvre la boutique publique. Le panier est conservé dans la session du visiteur, puis la commande validée est enregistrée pour apparaître dans **Gestionnaire → Commandes clients**. Le gestionnaire l’attribue à un employé. Le tableau de bord et le menu de l’employé affichent un compteur des commandes qui lui sont attribuées et restent à traiter. L’employé démarre leur préparation, puis crée les mouvements de sortie pour les marquer comme traitées. Les statuts du traitement suivent le parcours `en_attente` → `assignee` → `en_preparation` → `traitee`.
+
+Le tableau de bord administrateur présente également la valeur estimée du stock, les commandes clients ouvertes, l’évolution des commandes fournisseurs et clients, ainsi que les recettes estimées des commandes clients traitées. Les recettes sont calculées à partir des prix et quantités des commandes; l’application ne suit pas encore les paiements.
+
+Le gestionnaire dispose aussi des pages d’administration liées au stock, aux catégories, aux commandes reçues, aux fournisseurs, aux clients, à la corbeille et à l’historique. La gestion des utilisateurs et des rôles reste réservée à l’administrateur.
+
+Les inscriptions se font depuis `/inscription` et reçoivent automatiquement le rôle employé ; aucune approbation d’administrateur n’est requise. Le compte est activé dès la confirmation de l’adresse e-mail. Les administrateurs peuvent ensuite gérer les rôles depuis la liste des utilisateurs. Les changements d’adresse e-mail restent en attente jusqu’à confirmation de la nouvelle adresse. Les comptes déjà présents avant la migration sont considérés comme vérifiés afin de préserver leur accès.
 
 Si le port 8000 est déjà utilisé, lancez le serveur sur un autre port :
 
@@ -61,11 +69,11 @@ Le jeu de démonstration contient :
 
 ### Réception des commandes fournisseurs
 
-Depuis **Commandes reçues**, un utilisateur authentifié peut saisir un fournisseur et une ou plusieurs lignes de produits avec les quantités réceptionnées. Un nouveau fournisseur est enregistré automatiquement s’il n’existe pas encore. La réception, les augmentations de stock, les mouvements d’entrée et les lignes de commande sont enregistrés dans une même transaction; une erreur annule l’ensemble de l’opération. La gestion de la liste des fournisseurs est réservée aux administrateurs.
+Depuis **Commandes reçues**, un utilisateur authentifié peut saisir un fournisseur et une ou plusieurs lignes de produits avec les quantités réceptionnées. Un nouveau fournisseur est enregistré automatiquement s’il n’existe pas encore. La réception, les augmentations de stock, les mouvements d’entrée et les lignes de commande sont enregistrés dans une même transaction; une erreur annule l’ensemble de l’opération. La liste des fournisseurs est accessible aux administrateurs et aux gestionnaires.
 
 Chaque ligne mémorise aussi son prix unitaire au moment de la réception, prérempli avec le prix du produit mais modifiable. Le total de la commande est calculé à partir des prix et quantités enregistrés et reste indépendant des changements ultérieurs du prix catalogue.
 
-La page **Historique** de l’administration liste les mouvements de stock, créations, modifications, suppressions et changements de paramètres, avec l’auteur et la date. Les connexions et déconnexions n’y sont pas enregistrées. La migration `009_CreateJournalActivites` importe les mouvements et suppressions déjà enregistrés; les autres modifications passées ne peuvent pas être reconstituées.
+La page **Historique** liste pour les administrateurs et les gestionnaires les mouvements de stock, créations, modifications, suppressions et changements de paramètres, avec l’auteur et la date. Les connexions et déconnexions n’y sont pas enregistrées. La migration `009_CreateJournalActivites` importe les mouvements et suppressions déjà enregistrés; les autres modifications passées ne peuvent pas être reconstituées.
 
 ### Commandes de base de données
 
@@ -89,6 +97,7 @@ Ces comptes sont réservés au développement et aux tests ; changez-les avant t
 | Rôle | Adresse e-mail | Mot de passe |
 |---|---|---|
 | Administrateur | `admin@easystock.mg` | `admin123` |
+| Gestionnaire | `gestionnaire@easystock.mg` | `gestionnaire123` |
 | Employé | `sitraka@easystock.mg` | `employe123` |
 | Employé | `tiana@easystock.mg` | `employe123` |
 | Employé inactif | `miora@easystock.mg` | `employe123` |
@@ -117,6 +126,8 @@ Flight::register('db', PDO::class, [
 - **Tracy** pour le débogage et la journalisation en développement
 
 Les évolutions de schéma sont gérées par des migrations PHP dans `app/database/migrations/`; les données de démonstration sont créées par `DemoSeeder`.
+
+Les migrations `013_AddApplicationStatus` et `014_CreateClientRecords` ajoutent le statut de candidature et les fiches clients liées aux commandes sans réinitialiser la base. Pour les e-mails de vérification comme pour la réinitialisation de mot de passe, configurez `password_reset.base_url` et `password_reset.from_email` dans `app/config/config.php`. En local, le lien de test est affiché dans l’application ; en production, une URL HTTPS et un transport `mail()` fonctionnel sont requis.
 
 ## Architecture du projet
 

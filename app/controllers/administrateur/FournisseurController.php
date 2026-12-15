@@ -1,6 +1,6 @@
 <?php
 
-namespace app\controllers;
+namespace app\controllers\administrateur;
 
 use app\models\Fournisseur;
 use app\models\JournalActivite;
@@ -152,8 +152,8 @@ class FournisseurController
             $this->app->redirect('/connexion');
             return false;
         }
-        if (($_SESSION['auth_user']['role'] ?? '') !== 'admin') {
-            $_SESSION['auth_error'] = 'La gestion des fournisseurs est réservée aux administrateurs.';
+        if (!in_array($_SESSION['auth_user']['role'] ?? '', ['admin', 'gestionnaire'], true)) {
+            $_SESSION['auth_error'] = 'La gestion des fournisseurs est réservée aux administrateurs et aux gestionnaires.';
             $this->app->redirect('/dashboard');
             return false;
         }
