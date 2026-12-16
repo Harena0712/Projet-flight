@@ -41,6 +41,7 @@
                             <label for="role">Rôle</label>
                             <select id="role" name="role" required>
                                 <option value="employe" <?= ($user['role'] ?? 'employe') === 'employe' ? 'selected' : '' ?>>Employé</option>
+                                <option value="gestionnaire" <?= ($user['role'] ?? '') === 'gestionnaire' ? 'selected' : '' ?>>Gestionnaire</option>
                                 <option value="admin" <?= ($user['role'] ?? '') === 'admin' ? 'selected' : '' ?>>Administrateur</option>
                             </select>
                         </div>

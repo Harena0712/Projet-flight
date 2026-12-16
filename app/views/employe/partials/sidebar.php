@@ -28,6 +28,15 @@
                 </svg>
                 <span>Mouvements</span>
             </a>
+            <a href="/employe/commandes" <?= ($activePage ?? '') === 'commandes-clients' ? 'aria-current="page"' : '' ?>>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" />
+                </svg>
+                <span>Mes commandes clients</span>
+                <?php if ((int) ($pendingClientOrdersCount ?? 0) > 0): ?>
+                    <span class="rail-badge" aria-label="<?= (int) $pendingClientOrdersCount ?> commande<?= (int) $pendingClientOrdersCount === 1 ? '' : 's' ?> à traiter"><?= (int) $pendingClientOrdersCount ?></span>
+                <?php endif; ?>
+            </a>
             <a href="/profil" <?= ($activePage ?? '') === 'profil' ? 'aria-current="page"' : '' ?>>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                     <circle cx="12" cy="8" r="4" />

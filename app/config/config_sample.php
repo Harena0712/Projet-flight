@@ -77,6 +77,7 @@ return [
 	],
 
 	// Configure an absolute application URL and a sender accepted by your mail server.
+	// Shared public base URL and sender for password-reset and email-verification links.
 	'password_reset' => [
 		'base_url' => 'https://your-domain.example',
 		'from_email' => 'no-reply@your-domain.example',

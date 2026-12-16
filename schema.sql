@@ -6,8 +6,12 @@ CREATE TABLE utilisateurs (
     nom TEXT NOT NULL,
     prenom TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
+    email_verified_at DATETIME NULL,
+    email_en_attente TEXT NULL UNIQUE,
     mot_de_passe TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'employe' CHECK (role IN ('admin', 'employe')),
+    role TEXT NOT NULL DEFAULT 'employe' CHECK (role IN ('admin', 'gestionnaire', 'employe')),
+    statut_candidature TEXT NOT NULL DEFAULT 'acceptee'
+        CHECK (statut_candidature IN ('en_attente', 'acceptee', 'refusee')),
     actif INTEGER NOT NULL DEFAULT 1,
     langue TEXT NOT NULL DEFAULT 'fr',
     notifications_actives INTEGER NOT NULL DEFAULT 1,
@@ -98,6 +102,66 @@ CREATE TABLE commande_lignes (
     FOREIGN KEY (mouvement_id) REFERENCES mouvements(id) ON DELETE SET NULL
 );
 
+CREATE TABLE email_verification_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER NOT NULL,
+    email_cible TEXT NOT NULL,
+    motif TEXT NOT NULL CHECK (motif IN ('inscription', 'changement_email')),
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL,
+    invalidated_at DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id) ON DELETE CASCADE
+);
+
+CREATE TABLE clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL,
+    prenom TEXT NOT NULL,
+    telephone TEXT NOT NULL,
+    adresse TEXT NOT NULL,
+    deleted_at DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE commandes_clients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference TEXT NOT NULL UNIQUE,
+    client_id INTEGER NULL,
+    client_nom TEXT NOT NULL,
+    client_prenom TEXT NOT NULL,
+    client_telephone TEXT NOT NULL,
+    adresse_livraison TEXT NOT NULL,
+    statut TEXT NOT NULL DEFAULT 'en_attente'
+        CHECK (statut IN ('en_attente', 'assignee', 'en_preparation', 'traitee', 'annulee')),
+    assigne_par_id INTEGER NULL,
+    employe_id INTEGER NULL,
+    date_commande DATETIME NOT NULL,
+    date_assignation DATETIME NULL,
+    date_preparation DATETIME NULL,
+    date_traitement DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE SET NULL,
+    FOREIGN KEY (assigne_par_id) REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    FOREIGN KEY (employe_id) REFERENCES utilisateurs(id) ON DELETE SET NULL
+);
+
+CREATE TABLE commande_client_lignes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_client_id INTEGER NOT NULL,
+    produit_id INTEGER NULL,
+    produit_nom TEXT NOT NULL,
+    quantite INTEGER NOT NULL CHECK (quantite > 0),
+    prix_unitaire REAL NOT NULL DEFAULT 0 CHECK (prix_unitaire >= 0),
+    mouvement_id INTEGER NULL UNIQUE,
+    FOREIGN KEY (commande_client_id) REFERENCES commandes_clients(id) ON DELETE RESTRICT,
+    FOREIGN KEY (produit_id) REFERENCES produits(id) ON DELETE SET NULL,
+    FOREIGN KEY (mouvement_id) REFERENCES mouvements(id) ON DELETE SET NULL
+);
+
 CREATE TABLE journal_suppressions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     table_nom TEXT NOT NULL CHECK (table_nom IN ('utilisateurs', 'categories', 'produits')),
@@ -146,6 +210,9 @@ CREATE TABLE migrations (
 );
 
 CREATE INDEX idx_password_resets_email ON password_resets(email);
+CREATE INDEX idx_email_verification_user ON email_verification_tokens(utilisateur_id, motif, expires_at);
+CREATE INDEX idx_utilisateurs_candidature ON utilisateurs(statut_candidature, created_at);
+CREATE UNIQUE INDEX idx_clients_telephone_active ON clients(telephone) WHERE deleted_at IS NULL;
 CREATE INDEX idx_produits_nom ON produits(nom);
 CREATE INDEX idx_produits_categorie ON produits(categorie_id);
 CREATE INDEX idx_mouvements_produit ON mouvements(produit_id);
@@ -155,6 +222,10 @@ CREATE INDEX idx_fournisseurs_nom ON fournisseurs(nom);
 CREATE INDEX idx_commandes_date ON commandes(date_commande, id);
 CREATE INDEX idx_commandes_fournisseur ON commandes(fournisseur_id, date_commande);
 CREATE INDEX idx_commande_lignes_commande ON commande_lignes(commande_id);
+CREATE INDEX idx_commandes_clients_statut_date ON commandes_clients(statut, date_commande);
+CREATE INDEX idx_commandes_clients_employe ON commandes_clients(employe_id, statut);
+CREATE INDEX idx_commandes_clients_client ON commandes_clients(client_id, date_commande);
+CREATE INDEX idx_commande_client_lignes_commande ON commande_client_lignes(commande_client_id);
 CREATE INDEX idx_journal_element ON journal_suppressions(table_nom, element_id);
 CREATE INDEX idx_notifications_user ON notifications(utilisateur_id, lu);
 CREATE INDEX idx_password_resets_user_id ON password_resets(user_id);
@@ -175,6 +246,11 @@ INSERT INTO migrations (migration, batch) VALUES
     ('008_HardenPasswordResetFlow', 1),
     ('009_CreateJournalActivites', 2),
     ('010_CreateFournisseursCommandes', 3),
-    ('011_AddUnitPriceToCommandeLines', 4);
+    ('011_AddUnitPriceToCommandeLines', 4),
+    ('012_AddClientOrdersAndEmailVerification', 5),
+    ('013_AddApplicationStatus', 6),
+    ('014_CreateClientRecords', 7),
+    ('015_AutoActivateEmployeeApplicants', 8),
+    ('016_AddClientOrderPreparationStatus', 9);
 
 COMMIT;

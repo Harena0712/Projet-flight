@@ -9,7 +9,7 @@
 <body class="auth-page">
     <main class="auth-layout">
         <section class="auth-intro" aria-label="Présentation d'EasyStock">
-            <a class="auth-brand" href="/connexion">
+            <a class="auth-brand" href="/boutique">
                 <span class="auth-brand-icon" aria-hidden="true">E</span>
                 <span>
                     <strong>EasyStock</strong>
@@ -37,6 +37,11 @@
                         <dt>Administrateur</dt>
                         <dd><span>E-mail</span><code>admin@easystock.mg</code></dd>
                         <dd><span>Mot de passe</span><code>admin123</code></dd>
+                    </div>
+                    <div class="demo-account">
+                        <dt>Gestionnaire</dt>
+                        <dd><span>E-mail</span><code>gestionnaire@easystock.mg</code></dd>
+                        <dd><span>Mot de passe</span><code>gestionnaire123</code></dd>
                     </div>
                     <div class="demo-account">
                         <dt>Employé</dt>
@@ -97,7 +102,8 @@
                 </form>
 
                 <a class="auth-secondary-link" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
-                <p class="auth-note">Accès réservé aux utilisateurs autorisés</p>
+                <a class="auth-secondary-link" href="/inscription">Postuler pour rejoindre l’équipe</a>
+                <p class="auth-note"><a href="/boutique">Continuer comme visiteur et voir la boutique</a></p>
             </div>
         </section>
     </main>
