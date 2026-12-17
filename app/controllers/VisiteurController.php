@@ -226,35 +226,27 @@ class VisiteurController
             return;
         }
 
-        $customer = [
-            'nom' => $_POST['nom'] ?? '',
-            'prenom' => $_POST['prenom'] ?? '',
-            'telephone' => $_POST['telephone'] ?? '',
-            'adresse' => $_POST['adresse'] ?? '',
+        $customerData = [
+            'client_nom' => $_POST['nom'] ?? null,
+            'client_prenom' => $_POST['prenom'] ?? null,
+            'client_telephone' => $_POST['telephone'] ?? null,
+            'adresse_livraison' => $_POST['adresse'] ?? null,
         ];
-        foreach ($customer as $value) {
-            if (!is_string($value)) {
-                $this->renderCheckout('Veuillez saisir des coordonnées valides.');
-                return;
+        $erreurs = CommandeModel::valider($customerData);
+        if ($erreurs !== []) {
+            $messages = [];
+            foreach ($erreurs as $field => $message) {
+                $messages[] = $field . ' : ' . $message;
             }
-        }
-        $customer = array_map('trim', $customer);
-        $digits = preg_replace('/\D+/', '', $customer['telephone']);
-        if (
-            $customer['nom'] === ''
-            || $customer['prenom'] === ''
-            || strlen($customer['nom']) > 100
-            || strlen($customer['prenom']) > 100
-            || strlen($customer['telephone']) > 30
-            || !is_string($digits)
-            || strlen($digits) < 7
-            || strlen($digits) > 15
-            || strlen($customer['adresse']) < 5
-            || strlen($customer['adresse']) > 500
-        ) {
-            $this->renderCheckout('Veuillez vérifier votre nom, prénom, téléphone et adresse.');
+            $this->renderCheckout(implode('; ', $messages));
             return;
         }
+        $customer = [
+            'nom' => trim($customerData['client_nom']),
+            'prenom' => trim($customerData['client_prenom']),
+            'telephone' => trim($customerData['client_telephone']),
+            'adresse' => trim($customerData['adresse_livraison']),
+        ];
 
         $cart = $this->cart();
         if ($cart === []) {

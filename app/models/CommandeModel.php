@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use PDO;
 
@@ -51,15 +52,73 @@ class CommandeModel
         return $commande ?: null;
     }
 
+    public static function valider(array $data): array
+    {
+        $erreurs = [];
+        $unknownColumns = array_diff(array_keys($data), self::COLUMNS);
+        foreach ($unknownColumns as $column) {
+            $erreurs[$column] = 'champ inconnu';
+        }
+
+        foreach ([
+            'client_nom' => 100,
+            'client_prenom' => 100,
+            'client_telephone' => 30,
+            'adresse_livraison' => 500,
+        ] as $field => $maxLength) {
+            if (!isset($data[$field]) || !is_string($data[$field]) || trim($data[$field]) === '') {
+                $erreurs[$field] = 'obligatoire';
+                continue;
+            }
+
+            $value = trim($data[$field]);
+            if (strlen($value) > $maxLength) {
+                $erreurs[$field] = 'longueur invalide';
+            }
+        }
+
+        if (
+            isset($data['client_telephone'])
+            && is_string($data['client_telephone'])
+            && trim($data['client_telephone']) !== ''
+        ) {
+            $digits = preg_replace('/\D+/', '', $data['client_telephone']);
+            if (!is_string($digits) || strlen($digits) < 7 || strlen($digits) > 15) {
+                $erreurs['client_telephone'] = 'format invalide';
+            }
+        }
+
+        if (array_key_exists('adresse_livraison', $data) && is_string($data['adresse_livraison'])) {
+            $addressLength = strlen(trim($data['adresse_livraison']));
+            if ($addressLength < 5 || $addressLength > 500) {
+                $erreurs['adresse_livraison'] = 'longueur invalide';
+            }
+        }
+
+        if (
+            array_key_exists('statut', $data)
+            && (!is_string($data['statut']) || !in_array($data['statut'], self::STATUSES, true))
+        ) {
+            $erreurs['statut'] = 'valeur non autorisée';
+        }
+
+        if (array_key_exists('date_commande', $data) && !self::dateCommandeValide($data['date_commande'])) {
+            $erreurs['date_commande'] = 'format AAAA-MM-JJ attendu';
+        }
+
+        return $erreurs;
+    }
+
     public function creer(array $data): int
     {
         self::validateColumns($data);
+        $erreurs = self::valider($data);
+        if ($erreurs !== []) {
+            throw new InvalidArgumentException(self::formaterErreurs($erreurs));
+        }
 
-        foreach (['client_nom', 'client_prenom', 'client_telephone', 'adresse_livraison'] as $required) {
-            if (!isset($data[$required]) || !is_string($data[$required]) || trim($data[$required]) === '') {
-                throw new InvalidArgumentException('Les coordonnées du client sont obligatoires.');
-            }
-            $data[$required] = trim($data[$required]);
+        foreach (['client_nom', 'client_prenom', 'client_telephone', 'adresse_livraison'] as $field) {
+            $data[$field] = trim($data[$field]);
         }
 
         $now = gmdate('Y-m-d H:i:s');
@@ -358,5 +417,31 @@ class CommandeModel
         if ($unknownColumns !== []) {
             throw new InvalidArgumentException('Une ou plusieurs colonnes de commande sont invalides.');
         }
+    }
+
+    private static function dateCommandeValide($value): bool
+    {
+        if (!is_string($value)) {
+            return false;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($date !== false && $date->format('Y-m-d') === $value) {
+            return true;
+        }
+
+        $dateTime = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value);
+
+        return $dateTime !== false && $dateTime->format('Y-m-d H:i:s') === $value;
+    }
+
+    private static function formaterErreurs(array $erreurs): string
+    {
+        $messages = [];
+        foreach ($erreurs as $field => $message) {
+            $messages[] = $field . ' : ' . $message;
+        }
+
+        return implode('; ', $messages);
     }
 }

@@ -41,6 +41,12 @@ class CommandeControllerV1
             return;
         }
 
+        $erreurs = CommandeModel::valider($data);
+        if ($erreurs !== []) {
+            \Reponse::erreur(self::formaterErreurs($erreurs), 400);
+            return;
+        }
+
         try {
             $db = \Flight::db();
             $modele = new CommandeModel($db);
@@ -82,6 +88,18 @@ class CommandeControllerV1
                 return;
             }
 
+            $dataToValidate = array_merge($commande, $data);
+            unset($dataToValidate['id']);
+            $erreurs = CommandeModel::valider($dataToValidate);
+            if ($erreurs !== []) {
+                \Reponse::erreur(self::formaterErreurs($erreurs), 400);
+                return;
+            }
+            if ($data === []) {
+                \Reponse::erreur('Aucune donnée à modifier', 400);
+                return;
+            }
+
             $modele->modifier($id, $data);
 
             \Reponse::ok([
@@ -91,6 +109,16 @@ class CommandeControllerV1
         } catch (InvalidArgumentException $e) {
             \Reponse::erreur($e->getMessage(), 400);
         }
+    }
+
+    private static function formaterErreurs(array $erreurs): string
+    {
+        $messages = [];
+        foreach ($erreurs as $champ => $message) {
+            $messages[] = $champ . ' : ' . $message;
+        }
+
+        return implode('; ', $messages);
     }
 
     // DELETE : supprimer une commande
