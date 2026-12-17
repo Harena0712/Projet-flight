@@ -2,18 +2,118 @@
 
 namespace app\models;
 
-use PDO;
 use InvalidArgumentException;
+use PDO;
 
-class CommandeClient
+class CommandeModel
 {
     private PDO $db;
 
     private const STATUSES = ['en_attente', 'assignee', 'en_preparation', 'traitee', 'annulee'];
+    private const COLUMNS = [
+        'reference',
+        'client_id',
+        'client_nom',
+        'client_prenom',
+        'client_telephone',
+        'adresse_livraison',
+        'statut',
+        'assigne_par_id',
+        'employe_id',
+        'date_commande',
+        'date_assignation',
+        'date_preparation',
+        'date_traitement',
+        'created_at',
+        'updated_at',
+    ];
 
     public function __construct(PDO $db)
     {
         $this->db = $db;
+    }
+
+    public function lister(): array
+    {
+        return $this->db
+            ->query('SELECT * FROM commandes_clients ORDER BY id')
+            ->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function trouver(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT * FROM commandes_clients WHERE id = :id'
+        );
+        $stmt->execute([':id' => $id]);
+        $commande = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $commande ?: null;
+    }
+
+    public function creer(array $data): int
+    {
+        self::validateColumns($data);
+
+        foreach (['client_nom', 'client_prenom', 'client_telephone', 'adresse_livraison'] as $required) {
+            if (!isset($data[$required]) || !is_string($data[$required]) || trim($data[$required]) === '') {
+                throw new InvalidArgumentException('Les coordonnées du client sont obligatoires.');
+            }
+            $data[$required] = trim($data[$required]);
+        }
+
+        $now = gmdate('Y-m-d H:i:s');
+        $data += [
+            'reference' => 'CLI-' . strtoupper(bin2hex(random_bytes(6))),
+            'statut' => 'en_attente',
+            'date_commande' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+
+        $columns = array_keys($data);
+        $placeholders = array_map(static fn(string $column): string => ':' . $column, $columns);
+        $stmt = $this->db->prepare(
+            'INSERT INTO commandes_clients (' . implode(', ', $columns) . ')
+             VALUES (' . implode(', ', $placeholders) . ')'
+        );
+        $stmt->execute(array_combine($placeholders, array_values($data)));
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function modifier(int $id, array $data): bool
+    {
+        self::validateColumns($data);
+        if ($data === []) {
+            throw new InvalidArgumentException('Aucune donnée à modifier.');
+        }
+
+        $data['updated_at'] = $data['updated_at'] ?? gmdate('Y-m-d H:i:s');
+        $assignments = [];
+        $params = [':id' => $id];
+        foreach ($data as $column => $value) {
+            $placeholder = ':' . $column;
+            $assignments[] = $column . ' = ' . $placeholder;
+            $params[$placeholder] = $value;
+        }
+
+        $stmt = $this->db->prepare(
+            'UPDATE commandes_clients SET ' . implode(', ', $assignments) . ' WHERE id = :id'
+        );
+        $stmt->execute($params);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    public function supprimer(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            'DELETE FROM commandes_clients WHERE id = :id'
+        );
+        $stmt->execute([':id' => $id]);
+
+        return $stmt->rowCount() === 1;
     }
 
     public function createHeader(
@@ -24,34 +124,16 @@ class CommandeClient
         string $now,
         ?int $clientId = null
     ): int {
-        foreach ([$nom, $prenom, $telephone, $adresse] as $value) {
-            if (trim($value) === '') {
-                throw new InvalidArgumentException('Les coordonnées du client sont obligatoires.');
-            }
-        }
-
-        $stmt = $this->db->prepare(
-            'INSERT INTO commandes_clients (
-                reference, client_id, client_nom, client_prenom, client_telephone,
-                adresse_livraison, date_commande, created_at, updated_at
-             ) VALUES (
-                :reference, :client_id, :nom, :prenom, :telephone,
-                :adresse, :date_commande, :created_at, :updated_at
-             )'
-        );
-        $stmt->execute([
-            ':reference' => 'CLI-' . strtoupper(bin2hex(random_bytes(6))),
-            ':client_id' => $clientId,
-            ':nom' => trim($nom),
-            ':prenom' => trim($prenom),
-            ':telephone' => trim($telephone),
-            ':adresse' => trim($adresse),
-            ':date_commande' => $now,
-            ':created_at' => $now,
-            ':updated_at' => $now,
+        return $this->creer([
+            'client_id' => $clientId,
+            'client_nom' => $nom,
+            'client_prenom' => $prenom,
+            'client_telephone' => $telephone,
+            'adresse_livraison' => $adresse,
+            'date_commande' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
         ]);
-
-        return (int) $this->db->lastInsertId();
     }
 
     public function getPaginated(
@@ -268,5 +350,13 @@ class CommandeClient
         ]);
 
         return $stmt->rowCount() === 1;
+    }
+
+    private static function validateColumns(array $data): void
+    {
+        $unknownColumns = array_diff(array_keys($data), self::COLUMNS);
+        if ($unknownColumns !== []) {
+            throw new InvalidArgumentException('Une ou plusieurs colonnes de commande sont invalides.');
+        }
     }
 }

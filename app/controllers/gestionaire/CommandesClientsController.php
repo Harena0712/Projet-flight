@@ -2,7 +2,7 @@
 
 namespace app\controllers\gestionaire;
 
-use app\models\CommandeClient;
+use app\models\CommandeModel;
 use app\models\JournalActivite;
 use app\models\Utilisateur;
 use flight\Engine;
@@ -12,7 +12,7 @@ class CommandesClientsController
 {
     private Engine $app;
     private PDO $db;
-    private CommandeClient $commandes;
+    private CommandeModel $commandes;
     private JournalActivite $journal;
     private Utilisateur $utilisateurs;
 
@@ -20,7 +20,7 @@ class CommandesClientsController
     {
         $this->app = $app;
         $this->db = $app->db();
-        $this->commandes = new CommandeClient($this->db);
+        $this->commandes = new CommandeModel($this->db);
         $this->journal = new JournalActivite($this->db);
         $this->utilisateurs = new Utilisateur($this->db);
     }
