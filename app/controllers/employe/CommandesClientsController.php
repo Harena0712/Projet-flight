@@ -2,7 +2,7 @@
 
 namespace app\controllers\employe;
 
-use app\models\CommandeClient;
+use app\models\CommandeModel;
 use app\models\CommandeClientLigne;
 use app\models\JournalActivite;
 use app\models\Mouvement;
@@ -14,7 +14,7 @@ class CommandesClientsController
 {
     private Engine $app;
     private PDO $db;
-    private CommandeClient $commandes;
+    private CommandeModel $commandes;
     private CommandeClientLigne $lignes;
     private JournalActivite $journal;
     private Mouvement $mouvements;
@@ -23,7 +23,7 @@ class CommandesClientsController
     {
         $this->app = $app;
         $this->db = $app->db();
-        $this->commandes = new CommandeClient($this->db);
+        $this->commandes = new CommandeModel($this->db);
         $this->lignes = new CommandeClientLigne($this->db);
         $this->journal = new JournalActivite($this->db);
         $this->mouvements = new Mouvement($this->db);

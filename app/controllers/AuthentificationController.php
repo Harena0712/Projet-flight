@@ -5,7 +5,7 @@ namespace app\controllers;
 use app\models\PasswordReset;
 use app\models\EmailVerificationToken;
 use app\models\JournalActivite;
-use app\models\CommandeClient;
+use app\models\CommandeModel;
 use app\models\Utilisateur;
 use app\utils\EmailLinkMailer;
 use flight\Engine;
@@ -520,7 +520,7 @@ class AuthentificationController
         unset($_SESSION['auth_error']);
         $role = $_SESSION['auth_user']['role'] ?? '';
         $pendingClientOrdersCount = $role === 'employe'
-            ? (new CommandeClient($this->app->db()))->countPendingForEmployee((int) $_SESSION['auth_user']['id'])
+            ? (new CommandeModel($this->app->db()))->countPendingForEmployee((int) $_SESSION['auth_user']['id'])
             : 0;
 
         $this->app->render('admin/tableau_de_bord/index', [

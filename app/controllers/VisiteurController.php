@@ -4,7 +4,7 @@ namespace app\controllers;
 
 use app\models\Categorie;
 use app\models\Client;
-use app\models\CommandeClient;
+use app\models\CommandeModel;
 use app\models\CommandeClientLigne;
 use app\models\JournalActivite;
 use app\models\Produit;
@@ -283,7 +283,7 @@ class VisiteurController
                 $customer['adresse'],
                 $now
             );
-            $command = new CommandeClient($this->db);
+            $command = new CommandeModel($this->db);
             $orderId = $command->createHeader(
                 $customer['nom'],
                 $customer['prenom'],
