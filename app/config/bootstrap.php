@@ -41,8 +41,11 @@ $app->set('app.config', $config);
  */ 
 require('services.php');
 
+
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
+
+require(__DIR__ . '/../api/routes.php');
 
 /*
  * Load the routes file. the $router variable above is passed into the routes.php
