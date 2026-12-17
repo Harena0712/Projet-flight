@@ -3,9 +3,6 @@
 namespace app\api\v1;
 
 use app\models\CommandeModel;
-use flight\Engine;
-use PDO;
-use PDOException;
 
 class CommandeControllerV1
 {
@@ -17,31 +14,21 @@ class CommandeControllerV1
 
         $liste = $modele->lister();
 
-        \Flight::json($liste, 200);
+        \Reponse::ok($liste);
     }
 
     public static function lire(int $id): void
     {
-        // TODO : trouver la commande, répondre 200 avec l'objet
         $db = \Flight::db();
-
         $modele = new CommandeModel($db);
-
         $commande = $modele->trouver($id);
 
-
-        //        ou 404 si elle n'existe pas (voir partie 3)
-
-        if($commande === null){
-            \Flight::json([
-                'message' => 'Commande non trouvee'
-
-            ], 404);
-
+        if ($commande === null) {
+            \Reponse::erreur('Commande non trouvée', 404);
             return;
         }
 
-        \Flight::json($commande);
+        \Reponse::ok($commande);
     }
 
     //Post creer
@@ -50,18 +37,13 @@ class CommandeControllerV1
         $data = json_decode(\Flight::request()->getBody(), true);
 
         if (!is_array($data)) {
-            \Flight::json([
-                'message' => 'Corps JSON invalide'
-            ], 400);
-
+            \Reponse::erreur('Corps JSON invalide', 400);
             return;
         }
 
-        try{
+        try {
             $db = \Flight::db();
-
             $modele = new CommandeModel($db);
-
             $id = $modele->creer($data);
 
             \Flight::response()->header(
@@ -69,16 +51,13 @@ class CommandeControllerV1
                 "/api/v1/commandes/$id"
             );
 
-            \Flight::json([
+            \Reponse::ok([
                 'message' => 'Commande creee avec succes',
                 'id' => $id
             ], 201);
-        }catch (InvalidArgumentException $e) {
-            \Flight::json([
-                'message' => $e->getMessage()
-            ], 400);
+        } catch (InvalidArgumentException $e) {
+            \Reponse::erreur($e->getMessage(), 400);
         }
-
     }
 
     // PUT : modifier une commande
@@ -87,10 +66,7 @@ class CommandeControllerV1
         $data = json_decode(\Flight::request()->getBody(), true);
 
         if (!is_array($data)) {
-            \Flight::json([
-                'message' => 'Corps JSON invalide'
-            ], 400);
-
+            \Reponse::erreur('Corps JSON invalide', 400);
             return;
         }
 
@@ -102,23 +78,18 @@ class CommandeControllerV1
             $commande = $modele->trouver($id);
 
             if ($commande === null) {
-                \Flight::json([
-                    'message' => 'Commande non trouvee'
-                ], 404);
-
+                \Reponse::erreur('Commande non trouvée', 404);
                 return;
             }
 
             $modele->modifier($id, $data);
 
-            \Flight::json([
+            \Reponse::ok([
                 'message' => 'Commande modifiee avec succes'
             ], 200);
 
         } catch (InvalidArgumentException $e) {
-            \Flight::json([
-                'message' => $e->getMessage()
-            ], 400);
+            \Reponse::erreur($e->getMessage(), 400);
         }
     }
 
@@ -132,10 +103,7 @@ class CommandeControllerV1
         $supprimee = $modele->supprimer($id);
 
         if (!$supprimee) {
-            \Flight::json([
-                'message' => 'Commande non trouvee'
-            ], 404);
-
+            \Reponse::erreur('Commande non trouvée', 404);
             return;
         }
 

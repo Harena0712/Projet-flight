@@ -7,6 +7,7 @@
  */
 $ds = DIRECTORY_SEPARATOR;
 require(__DIR__ . $ds . '..' . $ds . '..' . $ds . 'vendor' . $ds . 'autoload.php');
+require_once __DIR__ . '/../api/Reponse.php';
 if(file_exists(__DIR__. $ds . 'config.php') === false) {
 	Flight::halt(500, 'Config file not found. Please create a config.php file in the app/config directory to get started.');
 }
@@ -57,6 +58,12 @@ require(__DIR__ . '/../api/routes.php');
 require('routes.php');
 
 $app->map('notFound', function () use ($app): void {
+	$url = \Flight::request()->url;
+	if ($url === '/api' || strpos($url, '/api/') === 0) {
+		\Reponse::erreur('Route introuvable', 404);
+		return;
+	}
+
 	if (session_status() === PHP_SESSION_NONE) {
 		session_start();
 	}
